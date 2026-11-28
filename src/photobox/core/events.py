@@ -15,6 +15,11 @@ class ButtonPressed(Event):
 
 
 @dataclass(frozen=True)
+class ButtonReleased(Event):
+    button: int
+
+
+@dataclass(frozen=True)
 class TimerExpired(Event):
     name: str
 

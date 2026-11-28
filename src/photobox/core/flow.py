@@ -17,8 +17,9 @@ from enum import Enum
 
 from .config import Config
 from .errors import UNKNOWN_ID, Action, ErrorInfo, lookup
-from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone, DeviceFailed,
-                     DeviceReady, Event, PrintDone, Progress, SaveDone, TimerExpired)
+from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, ButtonReleased, CaptureDone,
+                     DeviceFailed, DeviceReady, Event, PrintDone, Progress, SaveDone,
+                     TimerExpired)
 from .ports import Assembler, Camera, Panel, Printer, Scheduler, Storage
 
 log = logging.getLogger(__name__)
@@ -41,6 +42,13 @@ TIMER_TICK = "countdown"
 TIMER_RESULT = "result"
 TIMER_FIXED = "fixed"
 FIXED_DISPLAY_SECONDS = 2.0
+# "Abbrechen" discards photos or a print: it has to be held, a short press only shows a hint
+TIMER_HOLD = "hold"
+HOLD_SECONDS = 2.0
+TIMER_HINT = "hint"
+HINT_SECONDS = 3.0
+HINT_HOLD = "Zum Abbrechen gedrückt halten"
+
 
 DEVICES = ("camera", "printer", "storage")
 
@@ -98,6 +106,8 @@ class Snapshot:
     # display can move on smoothly without passing the next step.
     progress: float = -1.0
     progress_step: float = 0.0
+    holding: int = 0  # button held for a hold action (its label fills up), 0 = none
+    hint: str = ""  # short hint for the guest, e.g. after a too short press
 
     @property
     def lights(self) -> frozenset[int]:
@@ -131,6 +141,11 @@ class Flow:
         self._fixing: str | None = None  # id of the error whose fix is being verified
 
     # ---- public interface -----------------------------------------------------------------
+
+    @property
+    def result_seconds(self) -> float:
+        """How long the result stays before the box returns to ready by itself."""
+        return float(self._cfg.result_display)
 
     @property
     def printing_enabled(self) -> bool:
@@ -177,6 +192,18 @@ class Flow:
             self._enter_error(lookup(UNKNOWN_ID))
 
     def _dispatch(self, ev: Event) -> None:
+        # Holding a button and the hint are the same in every state
+        if isinstance(ev, ButtonReleased):
+            self._on_release(ev)
+            return
+        if isinstance(ev, TimerExpired) and ev.name == TIMER_HOLD:
+            if self._snap.holding:
+                self._update(holding=0)
+                self._cancel_current()
+            return
+        if isinstance(ev, TimerExpired) and ev.name == TIMER_HINT:
+            self._update(hint="")
+            return
         state = self._snap.state
         handler = getattr(self, f"_on_{state.value}")
         if not handler(ev):
@@ -223,8 +250,8 @@ class Flow:
             return True
         if isinstance(ev, ButtonPressed):
             if ev.button == BTN_CANCEL:
-                self._scheduler.cancel(TIMER_TICK)
-                self._enter_ready()
+                self._scheduler.cancel(TIMER_TICK)  # the countdown waits while held
+                self._start_hold(BTN_CANCEL)
             return True
         return self._device_failure(ev)
 
@@ -302,11 +329,7 @@ class Flow:
             if ev.button == BTN_CONTINUE and Action.RETRY in actions:
                 self._enter_verifying()
             elif ev.button == BTN_CANCEL and Action.CANCEL in actions:
-                self._resume = Resume.NONE
-                self._fixing = None
-                self._images = []
-                self._collage = None
-                self._enter_checking()
+                self._start_hold(BTN_CANCEL)
             return True
         if isinstance(ev, PrintDone) and self._resume == Resume.PRINT:
             # The printer firmware kept the failed job and printed it once the cause was
@@ -353,6 +376,35 @@ class Flow:
         if isinstance(ev, ButtonPressed):
             return True
         return self._device_failure(ev)
+
+    # ---- holding "Abbrechen" ---------------------------------------------------------------
+
+    def _start_hold(self, button: int) -> None:
+        self._scheduler.cancel(TIMER_HINT)
+        self._update(holding=button, hint="")
+        self._scheduler.start(TIMER_HOLD, HOLD_SECONDS)
+
+    def _on_release(self, ev: ButtonReleased) -> None:
+        if not self._snap.holding or ev.button != self._snap.holding:
+            return  # releasing a button without hold action: nothing to do
+        # released too early: nothing is cancelled, the guest learns to hold
+        self._scheduler.cancel(TIMER_HOLD)
+        self._update(holding=0, hint=HINT_HOLD)
+        self._scheduler.start(TIMER_HINT, HINT_SECONDS)
+        if self._snap.state == State.COUNTDOWN:
+            self._scheduler.start(TIMER_TICK, 1.0, repeat=True)
+
+    def _cancel_current(self) -> None:
+        """The held "Abbrechen": discard the session (countdown) or the failed operation."""
+        if self._snap.state == State.COUNTDOWN:
+            self._scheduler.cancel(TIMER_TICK)
+            self._enter_ready()
+        elif self._snap.state == State.ERROR:
+            self._resume = Resume.NONE
+            self._fixing = None
+            self._images = []
+            self._collage = None
+            self._enter_checking()
 
     def _device_failure(self, ev: Event) -> bool:
         """Device failures lead from any state to the error display."""
@@ -473,6 +525,13 @@ class Flow:
             changes.setdefault("error", None)
         if state != State.ERROR:
             changes.setdefault("not_fixed", False)
+        if state != self._snap.state or state == State.COUNTDOWN:
+            # a new state (or the next photo) ends a hold and its hint
+            if self._snap.holding:
+                self._scheduler.cancel(TIMER_HOLD)
+            changes.setdefault("holding", 0)
+        if state != self._snap.state:
+            changes.setdefault("hint", "")
         if state not in (State.CHECKING, State.ASSEMBLING, State.SAVING):
             changes.setdefault("progress", -1.0)
             changes.setdefault("progress_step", 0.0)

@@ -216,6 +216,26 @@ def main(argv: list[str] | None = None) -> int:
         def pressButton(self, button):  # noqa: N802
             pass
 
+        @pyqtSlot(int)
+        def releaseButton(self, button):  # noqa: N802
+            pass
+
+        @pyqtProperty(int, constant=True)
+        def holding(self):
+            return 0
+
+        @pyqtProperty(float, constant=True)
+        def holdSeconds(self):  # noqa: N802
+            return 2.0
+
+        @pyqtProperty(float, constant=True)
+        def resultSeconds(self):  # noqa: N802
+            return 30.0
+
+        @pyqtProperty(str, constant=True)
+        def hint(self):
+            return ""
+
     app = QGuiApplication(sys.argv[:1])
     bridge = PreviewBridge(app)
     preview_image = sample_image(1)

@@ -9,6 +9,10 @@ Item {
     id: bar
     property var s  // colours of the style (Theme.c)
     property var labels: []  // label of buttons 1–4, "" = button has no function
+    property int holding: 0  // button held for a hold action: its pill fills up
+    property real holdSeconds: 2
+    property int timed: 0  // button whose pill fills up until it happens by itself
+    property real timedSeconds: 30
     readonly property var positions: ({4: 0.11, 3: 0.24, 2: 0.77, 1: 0.90})
     height: 120
 
@@ -38,6 +42,30 @@ Item {
                 width: text.width + 56; height: 70
                 radius: bar.s.pillRadius
                 color: modelData === 1 ? bar.s.red : bar.s.pill
+                clip: true
+                Rectangle {  // fills while the button is held ("Abbrechen") or time runs out
+                    id: fill
+                    height: parent.height
+                    radius: pill.radius  // stays inside the rounded pill
+                    color: Qt.lighter(pill.color, 1.6)
+                    opacity: 0.6
+                    width: 0
+                    readonly property bool held: bar.holding === modelData
+                    readonly property bool timed: bar.timed === modelData && slot.visible
+                    readonly property bool running: held || timed
+                    onRunningChanged: {
+                        if (running) {
+                            grow.duration = (held ? bar.holdSeconds : bar.timedSeconds) * 1000
+                            grow.restart()
+                        } else { grow.stop(); width = 0 }
+                    }
+                    Component.onCompleted: runningChanged()
+                    NumberAnimation on width {
+                        id: grow
+                        running: false
+                        from: 0; to: pill.width
+                    }
+                }
                 Text {
                     id: text
                     anchors.centerIn: parent

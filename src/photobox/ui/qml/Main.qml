@@ -30,9 +30,16 @@ Window {
 
         // Keys 1–4 act as the four buttons in the simulation
         Keys.onPressed: function (event) {
-            if (!root.simulation) return
+            if (!root.simulation || event.isAutoRepeat) return
             if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
                 bridge.pressButton(event.key - Qt.Key_0)
+                event.accepted = true
+            }
+        }
+        Keys.onReleased: function (event) {
+            if (!root.simulation || event.isAutoRepeat) return
+            if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
+                bridge.releaseButton(event.key - Qt.Key_0)
                 event.accepted = true
             }
         }
@@ -77,6 +84,26 @@ Window {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             s: root.s
             labels: bridge.labels
+            holding: bridge.holding
+            holdSeconds: bridge.holdSeconds
+            // on the result, "Fertig" fills up until the box returns to ready by itself
+            timed: bridge.state === "result" ? 4 : 0
+            timedSeconds: bridge.resultSeconds
+        }
+
+        Rectangle {  // short hint above the buttons, e.g. "Zum Abbrechen gedrückt halten"
+            visible: bridge.hint !== ""
+            anchors { bottom: buttonBar.top; horizontalCenter: parent.horizontalCenter; bottomMargin: 16 }
+            width: hintText.width + 60; height: 64
+            radius: 32
+            color: "#e6222222"
+            Text {
+                id: hintText
+                anchors.centerIn: parent
+                text: bridge.hint
+                color: "white"
+                font.family: root.s.body; font.pixelSize: 32; font.bold: true
+            }
         }
     }
 
@@ -447,7 +474,11 @@ Window {
                         border.color: "#888"; border.width: 2
                         color: bridge.lights[modelData - 1]
                                ? (modelData === 1 ? "#ff3030" : "#ffd040") : "#333"
-                        MouseArea { anchors.fill: parent; onClicked: bridge.pressButton(modelData) }
+                        MouseArea {
+                            anchors.fill: parent
+                            onPressed: bridge.pressButton(modelData)
+                            onReleased: bridge.releaseButton(modelData)
+                        }
                     }
                     Text {
                         text: "Taste " + modelData

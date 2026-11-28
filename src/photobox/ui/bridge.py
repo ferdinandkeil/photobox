@@ -14,8 +14,8 @@ from PyQt5.QtGui import QImage
 from PyQt5.QtQuick import QQuickImageProvider
 
 from photobox.core.errors import Action
-from photobox.core.events import ButtonPressed
-from photobox.core.flow import Flow, Snapshot
+from photobox.core.events import ButtonPressed, ButtonReleased
+from photobox.core.flow import HOLD_SECONDS, Flow, Snapshot
 from photobox.core.ports import PreviewSource
 from photobox.ui.guide_files import guide_path
 
@@ -64,6 +64,10 @@ class Bridge(QObject):
     @pyqtSlot(int)
     def pressButton(self, button: int) -> None:
         self._flow.handle(ButtonPressed(button))
+
+    @pyqtSlot(int)
+    def releaseButton(self, button: int) -> None:  # noqa: N802 (Qt naming)
+        self._flow.handle(ButtonReleased(button))
 
     # ---- properties for QML ---------------------------------------------------------------
 
@@ -119,6 +123,24 @@ class Bridge(QObject):
         """URL of a guide's QML file, "" if there is no such guide."""
         path = guide_path(name)
         return QUrl.fromLocalFile(str(path)).toString() if path else ""
+
+    @pyqtProperty(int, notify=changed)
+    def holding(self) -> int:
+        """Button being held for a hold action ("Abbrechen"), 0 = none."""
+        return self._snap.holding
+
+    @pyqtProperty(float, constant=True)
+    def holdSeconds(self) -> float:  # noqa: N802 (Qt naming)
+        return HOLD_SECONDS
+
+    @pyqtProperty(float, constant=True)
+    def resultSeconds(self) -> float:  # noqa: N802 (Qt naming)
+        """Time until the result returns to ready by itself."""
+        return self._flow.result_seconds
+
+    @pyqtProperty(str, notify=changed)
+    def hint(self) -> str:
+        return self._snap.hint
 
     @pyqtProperty(float, notify=changed)
     def progress(self) -> float:
