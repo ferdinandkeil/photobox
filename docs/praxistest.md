@@ -116,6 +116,19 @@ Python-Umgebung mit pip ist nicht nötig.
 Die befürchteten Probleme mit neueren libgphoto2-Versionen treten bei den genutzten
 Einstellungen nicht auf.
 
+**Nachtest Autofokus (Motiv erst in 2,5 m, dann ca. 70 cm, Bildmitte abgedeckt):**
+
+| Situation | Autofokus wirkt? |
+| --- | --- |
+| Frischer Kamera-Start bzw. neuer Prozess ohne vorherige Vorschau | ja (0,8–1,1 s, Foto scharf) |
+| `autofocusdrive` während laufender Vorschau | nein (0,0 s) |
+| Auslösen aus laufender Vorschau ohne eigenen Fokusbefehl | **nein**: nahes Motiv unscharf, Fokus blieb auf der Ferne. Die alte Software hat also nicht vor jedem Bild scharfgestellt |
+| `output=Off` (Vorschau aus, Auswahl: TFT, PC, Off), danach `autofocusdrive` | vermutlich nein (0,02 s), Motiv stand dabei nicht mehr vor der Kamera |
+
+**Offenes Risiko:** Unter welchen Bedingungen die 1000D zuverlässig neu scharfstellt
+(Wartezeit, weitere Umschaltschritte), ist ungeklärt. Wird zu Beginn der Kamera-Phase mit
+einem gezielten Testablauf geklärt. Rückfallebene: einmal beim Start scharfstellen, danach fester Fokus.
+
 **Folgerung für das Design:**
 - **Scharfstellen nur mit beendeter Live-Vorschau.** Die Software muss die Vorschau anhalten,
   fokussieren und neu starten. Ob die Kamera wirklich scharfgestellt hat, lässt sich an der
