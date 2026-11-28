@@ -36,3 +36,13 @@ def test_guide_loads(engine, name):
     obj = component.create()
     assert obj is not None, [e.toString() for e in component.errors()]
     assert obj.property("steps").toVariant()
+
+
+def test_style_preview_screens_are_valid():
+    from photobox.core.errors import CATALOG
+    from photobox.core.flow import State
+    from photobox.ui.style_preview import SCREENS
+    states = {s.value for s in State}
+    for state, _labels, error in SCREENS.values():
+        assert state in states
+        assert not error or error in CATALOG

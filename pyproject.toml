@@ -16,6 +16,7 @@ dependencies = []
 [project.scripts]
 photobox = "photobox.app:main"
 photobox-guide-preview = "photobox.ui.guide_preview:main"
+photobox-style-preview = "photobox.ui.style_preview:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
