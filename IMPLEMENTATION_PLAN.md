@@ -134,10 +134,12 @@ Die Box kann jetzt alles, was die alte konnte.
 - Installation auf einer frisch geflashten Karte nach Anleitung im Repo
 - Dauertest am Gerät: mehrere hundert Durchgänge mit Druck in Stichproben, Stromausfall-Test
   (Stecker ziehen in verschiedenen Zuständen), Neustart der Software nach erzwungenem Absturz
-- *Vorschlag, noch nicht bestätigt:* Kiosk-Sitzung ohne Desktop (labwc startet nur die Photobox,
-  schwarzer Hintergrund) und eigener Startbildschirm beim Booten (Plymouth)
-- *Vorschlag, noch nicht bestätigt:* Wartungsmodus über eine Knopfkombination mit Anzeige von
-  IP-Adresse und Gerätezustand, Neustart und Herunterfahren. Keine Tastatur im Betrieb
+- Kiosk-Sitzung ohne Desktop: labwc startet nur die Photobox auf schwarzem Hintergrund
+- Eigener Startbildschirm beim Booten (Plymouth) für einen Übergang ohne Desktop
+- Wechsel zum Desktop: **Esc an einer angeschlossenen Tastatur 3 Sekunden halten**, dabei läuft ein
+  Balken auf dem Bildschirm ab. Loslassen bricht ab. Danach beendet sich die Photobox sauber
+  (Kamera getrennt) und die Desktop-Oberfläche startet. Zurück per Neustart oder Desktop-Symbol.
+  Im Betrieb steckt keine Tastatur. Kein Wartungsmodus über die Taster
 
 **Abnahme:** Neu installierte Karte besteht den Dauertest. Freigabe der Version 1.0.
 

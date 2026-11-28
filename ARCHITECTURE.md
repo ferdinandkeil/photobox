@@ -262,6 +262,11 @@ CUPS-Warteschlange, `config.txt` (Blitz-Pin), Autostart als systemd-User-Dienst 
 `Restart=always`, Mauszeiger ausblenden, Bildschirmschoner aus. Als **letzter Schritt** wird der
 Schreibschutz aktiviert.
 
+**Sitzung:** Kiosk ohne Desktop. labwc startet nur die Photobox auf schwarzem Hintergrund, davor
+zeigt Plymouth einen eigenen Startbildschirm. Hält man an einer angeschlossenen Tastatur **Esc
+3 Sekunden** (mit ablaufendem Balken), beendet sich die Photobox sauber und die Desktop-Oberfläche
+startet zur Wartung. Im Betrieb steckt keine Tastatur.
+
 Aktualisieren: Schreibschutz aus, neue Version einspielen, Installationsskript erneut ausführen
 (es ist wiederholbar), Schreibschutz an.
 
