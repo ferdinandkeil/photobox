@@ -1,0 +1,49 @@
+# Testplan Phase 4: Drucker an der Box
+
+Vorbereitung (ohne Nutzer, per SSH): neuen Stand auf die Testkarte spielen, Photobox mit allen
+echten Geräten starten (`photobox --sim --real camera --real panel --real storage --real printer
+--fullscreen`). Auf der Testkarte bereits installiert (28.11.2026): Hilfsskript
+`/usr/local/sbin/photobox-printer-helper`, `/etc/sudoers.d/photobox`,
+`/etc/ipp-usb/quirks/photobox.conf`, Polkit-Regel, Hardware-PWM. Alte Test-Warteschlange
+`selphy_gp` entfernen; die Warteschlange `photobox` legt das Drucker-Modul selbst an.
+
+Benötigt: Papier, eine volle und möglichst eine leere Tintenkassette, ggf. Papier im falschen Format.
+
+## 1. Grundfunktion
+
+- [ ] Drucker eingeschaltet, Box startet: Warteschlange `photobox` wird angelegt, „Bereit“
+- [ ] Durchgang mit Druck (Knopf 2): Ausdruck randlos, „Wird gedruckt …“ bis das Papier draußen ist
+- [ ] Ausdruck prüfen: Schärfe, Farben, Ausrichtung (Collage quer auf Postkarte), Beschnitt
+
+## 2. Fehlerfälle (je Fall: Code, Anzeige, Behebung, „Erledigt“, kein Doppel-/Fehldruck)
+
+| Fall | Erwarteter Code / Fehler | Behebung | Ergebnis |
+| --- | --- | --- | --- |
+| Papierkassette leer | 02 → „Kein Papier“ | Papier nachlegen | |
+| Papierkassette nicht eingesetzt | 03 → „Papierkassette fehlt“ | Kassette einsetzen; **druckt der Drucker von selbst weiter?** | |
+| Papierkassette nicht ganz eingeschoben | 03? | einschieben | |
+| Tintenkassette fehlt | 07 → „Tintenkassette fehlt oder ist leer“ | einsetzen (Drucker dafür ausschalten) | |
+| Tintenkassette leer | 06? | tauschen (Drucker ausschalten) | |
+| Papier und Tinte passen nicht | 05/0A? → „Papier und Tintenkassette passen nicht“ | passende Kassetten | |
+| Drucker während des Drucks ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | |
+| Drucker vor dem Druck ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | |
+| „Erledigt“ ohne Behebung | „Noch nicht behoben“ | | |
+
+Zu klären je Fall: Hält die Firmware den Auftrag und druckt nach der Behebung selbst weiter?
+Erkennt das Modul das (Zustand nicht „Idle“) und druckt nicht doppelt?
+
+## 3. Druckertausch
+
+- [ ] Drucker gegen das baugleiche zweite Gerät tauschen, „Erledigt“ bzw. nächster Druck:
+      Warteschlange wird auf die neue Seriennummer umgestellt, Druck klappt
+
+## 4. Layout
+
+- [ ] Collage mit Testmuster drucken, Beschnitt an allen Kanten messen
+- [ ] Sicherheitsrand der Collage festlegen (vorläufig 6 mm = 72 px)
+
+## 5. Offen für Phase 7
+
+- Raspberry Pi OS gibt `pi` uneingeschränktes sudo ohne Passwort
+  (`/etc/sudoers.d/010_pi-nopasswd`). Damit ist die eng gefasste Regel für das Hilfsskript
+  wirkungslos. Entscheiden: Standardregel entfernen (Wartung dann mit Passwort) oder bewusst behalten.

@@ -91,6 +91,10 @@ Stick voll und Stick fehlt werden angezeigt, die Box startet ohne Inhalt auf dem
 - Sicherheitsrand und Layout anhand von Testdrucken festlegen
 - Simulation: Druck in einen Ordner, einspielbare Druckerfehler
 
+Stand 28.11.2026: Code, Hilfsskript, sudoers-Regel und `ipp-usb`-Sperre fertig und mit
+Attrappen getestet, auf der Testkarte installiert. Die Tests am Gerät folgen nach
+[`docs/testplan-drucker.md`](docs/testplan-drucker.md).
+
 **Abnahme am Gerät:** Jede getestete Fehlerart führt in den passenden Fehlerzustand und lässt sich
 ohne Taste am Drucker beheben, kein Doppeldruck, kein verlorener Druck, Druckertausch funktioniert.
 Die Box kann jetzt alles, was die alte konnte.
@@ -135,6 +139,8 @@ Die Box kann jetzt alles, was die alte konnte.
   Polkit-Regel für den USB-Stick (`system/polkit/`), `config.txt` mit
   `dtoverlay=pwm,pin=18,func=2` (Hardware-PWM für den Blitz, Pin nach dem Booten „low“),
   systemd-User-Dienst mit Neustart, Schreibschutz als letzter Schritt. Wiederholbar ausführbar.
+  Entscheiden: Raspberry Pi OS gibt `pi` uneingeschränktes sudo ohne Passwort
+  (`/etc/sudoers.d/010_pi-nopasswd`), das hebelt die eng gefasste Regel für das Hilfsskript aus.
   Achtung: `raspi-config` setzt beim Schreibschutz auch `/boot/firmware` in der `fstab` auf `ro`;
   Änderungen an `config.txt` danach nur mit `mount -o remount,rw /boot/firmware`
 - Installation auf einer frisch geflashten Karte nach Anleitung im Repo

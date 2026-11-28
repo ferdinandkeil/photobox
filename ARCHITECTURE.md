@@ -167,8 +167,13 @@ Skript erlaubt. Es nimmt ausschließlich feste Befehle an und gibt maschinenlesb
 | `reset` | Gutenprint-Backend `-R` (Fehler in der Drucker-Firmware löschen) |
 | `detect` | angeschlossenen CP1300 suchen (`lpinfo -v`), Adresse mit Seriennummer ausgeben |
 | `attach <adresse>` | Warteschlange auf diese Adresse setzen und freigeben |
+| `enable` | angehaltene Warteschlange freigeben |
 
-Die Software selbst nutzt für Aufträge und Statusabfragen pycups bzw. die CUPS-Befehle ohne Root.
+Die Software selbst nutzt für Aufträge und Statusabfragen pycups ohne Root. Das Drucker-Modul
+(`devices/real/printer.py`) läuft in einem eigenen Thread. Die Collage (quer) wird für die
+hochformatige Postkarte um 90° gedreht, Pixel 1:1. „Gedruckt“ meldet das Modul erst, wenn der
+Drucker wieder „Idle“ meldet, also das Papier draußen ist (CUPS ist schon nach ca. 20 s fertig,
+der Drucker braucht ca. 1 min).
 
 **Druckertausch:** Die CUPS-Adresse enthält die Seriennummer. Beim Prüfen und wenn ein Drucker
 neu angeschlossen wird, ruft die Software `detect` und bei Bedarf `attach` auf. So lässt sich der
@@ -180,8 +185,10 @@ Drucker auch im Einsatz tauschen.
 2. Wartenden CUPS-Auftrag **verwerfen**, damit keine automatische Wiederholung entsteht.
 3. Fehlerzustand mit passender Anleitung. Der Nutzer behebt die Ursache und bestätigt am Knopf.
 4. `status` prüfen. Ist der Fehler noch da: zurück zu 3.
-5. Kurz beobachten, ob der Drucker **von selbst weiterdruckt** (Firmware hat die Daten behalten).
-   Falls ja: abwarten, fertig. Falls nein: `reset`, Warteschlange freigeben, Auftrag neu senden.
+5. Vor dem erneuten Druck den Druckerstatus abfragen: Ist der Drucker **nicht „Idle“**, druckt
+   er gerade die von der Firmware behaltenen Daten selbst. Dann abwarten und fertig, **kein neuer
+   Auftrag**. Meldet er noch einen Fehler: `reset`, erneut prüfen. Sonst Warteschlange freigeben
+   und Auftrag neu senden.
 
 Schritt 5 muss in der Drucker-Phase für jede Fehlerart am Gerät bestätigt werden.
 
