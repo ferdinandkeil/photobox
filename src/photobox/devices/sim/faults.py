@@ -13,6 +13,7 @@ from collections.abc import Callable
 SIM_FAULTS: list[tuple[str, str, str]] = [
     ("camera", "camera.not_found", "Camera not connected"),
     ("camera", "camera.hung", "Camera hangs"),
+    ("camera", "camera.lens_cap", "Lens cap on"),
     ("camera", "camera.capture_failed", "Capture fails"),
     ("printer", "printer.not_found", "Printer not connected"),
     ("printer", "printer.no_paper", "No paper (code 02)"),

@@ -25,8 +25,18 @@ class FlowConfig:
 
 
 @dataclass(frozen=True)
+class CameraConfig:
+    """Camera settings applied on every connect. Values are gphoto2 choice names."""
+
+    whitebalance: str = "Tungsten"  # proven setting of the previous box
+    imageformat: str = "Large Fine JPEG"
+    focusmode: str = "AI Focus"  # tested setting; refuses to release without focus
+
+
+@dataclass(frozen=True)
 class Config:
     flow: FlowConfig = field(default_factory=FlowConfig)
+    camera: CameraConfig = field(default_factory=CameraConfig)
 
 
 # Allowed ranges for numbers: (minimum, maximum)

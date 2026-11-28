@@ -17,6 +17,9 @@ log = logging.getLogger("photobox")
 
 QML_DIR = Path(__file__).parent / "ui" / "qml"
 
+# Devices that already have a real implementation (the others are simulated)
+REAL_DEVICES = {"camera"}
+
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="photobox", description="Photobox")
@@ -25,6 +28,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--data", type=Path, default=Path("sim-data"),
                         help="simulation data directory (stick and printer output), "
                              "default: ./sim-data")
+    parser.add_argument("--real", action="append", default=[], choices=sorted(REAL_DEVICES),
+                        help="use the real device instead of the simulation (repeatable), "
+                             "e.g. --sim --real camera")
     parser.add_argument("--fullscreen", action="store_true", help="fullscreen window")
     parser.add_argument("--version", action="version", version=f"photobox {__version__}")
     return parser.parse_args(argv)
@@ -40,10 +46,13 @@ class SimTiming:
 
 
 class SimApp:
-    """All components of a simulated photobox. Requires an existing QGuiApplication."""
+    """All components of a photobox with simulated devices, optionally some real ones.
+
+    Requires an existing QGuiApplication.
+    """
 
     def __init__(self, data_dir: Path, timing: SimTiming = SimTiming(), parent=None,
-                 with_logging: bool = True):
+                 with_logging: bool = True, real: frozenset[str] = frozenset()):
         from PyQt5.QtCore import QUrl
         from PyQt5.QtQml import QQmlApplicationEngine
 
@@ -65,16 +74,20 @@ class SimApp:
         config_dir = self.storage.config_dir()
         if with_logging:
             start_number, _ = setup_logging(config_dir / LOG_DIRNAME if config_dir else None)
-            log.info("photobox %s, start %04d, simulation, data in %s",
-                     __version__, start_number, data_dir)
+            log.info("photobox %s, start %04d, data in %s, real devices: %s",
+                     __version__, start_number, data_dir, ", ".join(sorted(real)) or "none")
         loaded = load_config(config_dir)
         for warning in loaded.warnings:
             log.warning("config: %s", warning)
         if loaded.source:
             log.info("config loaded from %s", loaded.source)
 
-        self.camera = SimCamera(self.pump.post, self.faults, delay=timing.device,
-                                preview_fps=timing.preview_fps)
+        if "camera" in real:
+            from photobox.devices.real.camera import GPhotoCamera
+            self.camera = GPhotoCamera(self.pump.post, loaded.config.camera)
+        else:
+            self.camera = SimCamera(self.pump.post, self.faults, delay=timing.device,
+                                    preview_fps=timing.preview_fps)
         self.printer = SimPrinter(self.pump.post, self.faults, data_dir / "printer",
                                   delay=timing.device, print_seconds=timing.print_seconds)
         self.panel = SimPanel()
@@ -127,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     app = QGuiApplication(sys.argv[:1])
     app.setApplicationName("photobox")
     try:
-        sim = SimApp(args.data, parent=app)
+        sim = SimApp(args.data, parent=app, real=frozenset(args.real))
     except RuntimeError as exc:
         log.error("%s", exc)
         return 1

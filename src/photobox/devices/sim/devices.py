@@ -67,6 +67,9 @@ class SimCamera(Camera, PreviewSource):
             if fault in ("camera.not_found", "camera.hung"):
                 self._stop_preview()
                 self._sink(DeviceFailed("camera", fault, "simulated"))
+            elif fault == "camera.lens_cap":
+                self._start_preview()
+                self._sink(DeviceFailed("camera", fault, "simulated"))
             else:
                 self._start_preview()
                 self._sink(DeviceReady("camera"))
