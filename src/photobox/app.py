@@ -18,7 +18,7 @@ log = logging.getLogger("photobox")
 QML_DIR = Path(__file__).parent / "ui" / "qml"
 
 # Devices that already have a real implementation (the others are simulated)
-REAL_DEVICES = {"camera", "panel", "storage"}
+REAL_DEVICES = {"camera", "panel", "printer", "storage"}
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -92,8 +92,12 @@ class SimApp:
         else:
             self.camera = SimCamera(self.pump.post, self.faults, delay=timing.device,
                                     preview_fps=timing.preview_fps)
-        self.printer = SimPrinter(self.pump.post, self.faults, data_dir / "printer",
-                                  delay=timing.device, print_seconds=timing.print_seconds)
+        if "printer" in real:
+            from photobox.devices.real.printer import CupsPrinter
+            self.printer = CupsPrinter(self.pump.post)
+        else:
+            self.printer = SimPrinter(self.pump.post, self.faults, data_dir / "printer",
+                                      delay=timing.device, print_seconds=timing.print_seconds)
         if "panel" in real:
             from photobox.devices.real.panel import GpioPanel
             self.panel = GpioPanel(self.pump.post)

@@ -19,6 +19,8 @@ SIM_FAULTS: list[tuple[str, str, str]] = [
     ("printer", "printer.no_paper", "No paper (code 02)"),
     ("printer", "printer.no_tray", "No paper tray (code 03)"),
     ("printer", "printer.no_ink", "No ink cassette (code 07)"),
+    ("printer", "printer.wrong_media", "Paper/ink mismatch (code 05/0A)"),
+    ("printer", "printer.paper_jam", "Paper jam (code 0B)"),
     ("printer", "printer.unknown", "Unknown printer code"),
     ("storage", "storage.missing", "Stick missing"),
     ("storage", "storage.full", "Stick full"),
