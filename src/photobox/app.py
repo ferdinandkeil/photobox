@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from photobox import __version__
-from photobox.core.config import load_config
+from photobox.core.config import load_config, repair_config
 from photobox.core.logs import LOG_DIRNAME, setup_logging
 
 log = logging.getLogger("photobox")
@@ -86,6 +86,10 @@ class SimApp:
             log.warning("config: %s", warning)
         if loaded.source:
             log.info("config loaded from %s", loaded.source)
+        repaired = repair_config(config_dir, loaded)
+        if repaired:
+            log.info("config: %s", repaired)
+        self.style = loaded.config.ui.style
 
         if "camera" in real:
             from photobox.devices.real.camera import GPhotoCamera

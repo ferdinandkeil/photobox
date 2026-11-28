@@ -2,6 +2,11 @@
 
 An optional file `photobox.toml` (on the USB stick) overrides individual values.
 Invalid or unknown entries are reported and ignored; the box always starts.
+
+The file is meant to be edited with any plain text editor on any computer. `repair_config`
+therefore writes a commented template onto a stick without one, and rewrites a faulty file
+with the valid values and defaults for the rest (the original is kept as
+`photobox.toml.fehlerhaft`). Comments in the file are German: they are read by operators.
 """
 
 from __future__ import annotations
@@ -11,6 +16,17 @@ from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 CONFIG_FILENAME = "photobox.toml"
+BACKUP_SUFFIX = ".fehlerhaft"
+
+# Styles of the user interface (ui/qml/styles); names without umlauts, easy to type anywhere
+STYLES = ("standard", "disco", "hochzeit", "geburtstag", "rocknroll")
+
+
+@dataclass(frozen=True)
+class UiConfig:
+    """Look of the user interface."""
+
+    style: str = "standard"
 
 
 @dataclass(frozen=True)
@@ -44,6 +60,7 @@ class FlashConfig:
 
 @dataclass(frozen=True)
 class Config:
+    ui: UiConfig = field(default_factory=UiConfig)
     flow: FlowConfig = field(default_factory=FlowConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
     flash: FlashConfig = field(default_factory=FlashConfig)
@@ -61,11 +78,48 @@ _RANGES: dict[tuple[str, str], tuple[float, float]] = {
 }
 
 
+# Allowed values for texts
+_CHOICES: dict[tuple[str, str], tuple[str, ...]] = {
+    ("ui", "style"): STYLES,
+}
+
+# Comments written into the file (German: read by operators)
+_COMMENTS: dict[str, str] = {
+    "ui": "Aussehen der Oberfläche",
+    "ui.style": "Stil: " + ", ".join(f'"{name}"' for name in STYLES),
+    "flow": "Ablauf eines Durchgangs (Zeiten in Sekunden)",
+    "flow.shots": "Anzahl Fotos pro Durchgang (1 bis 4)",
+    "flow.countdown_first": "Countdown vor dem ersten Foto (1 bis 30)",
+    "flow.countdown_next": "Countdown vor den weiteren Fotos (1 bis 30)",
+    "flow.result_display": "So lange bleibt das Ergebnis stehen (5 bis 600)",
+    "flow.printing_enabled": "Drucken anbieten: true oder false",
+    "camera": "Kamera (Werte wie in gphoto2, nur für Fortgeschrittene)",
+    "camera.whitebalance": "Weißabgleich",
+    "camera.imageformat": "Bildformat",
+    "camera.focusmode": "Fokus",
+    "flash": "Helligkeit des Blitzlichts (0.0 bis 1.0)",
+    "flash.idle": "In Bereitschaft",
+    "flash.preview": "Während der Live-Vorschau",
+    "flash.capture": "Bei der Aufnahme",
+}
+
+_HEADER = """\
+# Photobox: Einstellungen
+#
+# Diese Datei lässt sich mit jedem einfachen Texteditor bearbeiten (Windows: Editor,
+# macOS: TextEdit, dort „Format > In reinen Text umwandeln“, Linux: beliebig).
+# Zeilen mit # sind Kommentare. Texte stehen in Anführungszeichen.
+# Fehlerhafte Werte setzt die Box beim nächsten Start auf den Standard zurück; die alte
+# Datei bleibt dann als photobox.toml.fehlerhaft erhalten.
+"""
+
+
 @dataclass
 class LoadResult:
     config: Config
     source: Path | None = None
-    warnings: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)  # for the log (English)
+    notes: list[str] = field(default_factory=list)  # for the file (German)
 
 
 def load_config(directory: Path | None) -> LoadResult:
@@ -78,36 +132,52 @@ def load_config(directory: Path | None) -> LoadResult:
         return result
     result.source = path
     try:
-        with path.open("rb") as f:
-            data = tomllib.load(f)
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raw = path.read_bytes()
+    except OSError as exc:
         result.warnings.append(f"{path.name} unreadable, using defaults: {exc}")
+        result.notes.append(f"Datei nicht lesbar ({exc}), Standardwerte verwendet")
         return result
-    result.config = _apply(Config(), data, result.warnings)
+    try:
+        text = raw.decode("utf-8-sig")  # editors on Windows may add a BOM
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252")  # older Windows editors save as "ANSI"
+        result.warnings.append(f"{path.name} is not UTF-8, read as cp1252")
+        result.notes.append("Datei war nicht in UTF-8 gespeichert, jetzt in UTF-8")
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        result.warnings.append(f"{path.name} unreadable, using defaults: {exc}")
+        result.notes.append(f"Datei nicht lesbar ({exc}), alle Werte auf Standard gesetzt")
+        return result
+    result.config = _apply(Config(), data, result)
     return result
 
 
-def _apply(config: Config, data: dict, warnings: list[str]) -> Config:
+def _apply(config: Config, data: dict, result: LoadResult) -> Config:
     sections = {f.name: f for f in fields(config)}
     updates = {}
     for section_name, section_data in data.items():
         if section_name not in sections:
-            warnings.append(f"unknown section [{section_name}] ignored")
+            result.warnings.append(f"unknown section [{section_name}] ignored")
+            result.notes.append(f"Unbekannter Abschnitt [{section_name}] entfernt")
             continue
         if not isinstance(section_data, dict):
-            warnings.append(f"[{section_name}] is not a section, ignored")
+            result.warnings.append(f"[{section_name}] is not a section, ignored")
+            result.notes.append(f"{section_name} ist kein Abschnitt, entfernt")
             continue
         current = getattr(config, section_name)
-        updates[section_name] = _apply_section(section_name, current, section_data, warnings)
+        updates[section_name] = _apply_section(section_name, current, section_data, result)
     return replace(config, **updates)
 
 
-def _apply_section(section_name: str, current, data: dict, warnings: list[str]):
+def _apply_section(section_name: str, current, data: dict, result: LoadResult):
     known = {f.name: f for f in fields(current)}
     updates = {}
     for key, value in data.items():
+        name = f"{section_name}.{key}"
         if key not in known:
-            warnings.append(f"unknown value {section_name}.{key} ignored")
+            result.warnings.append(f"unknown value {name} ignored")
+            result.notes.append(f"Unbekannter Wert {key} in [{section_name}] entfernt")
             continue
         default = getattr(current, key)
         expected = type(default)
@@ -116,17 +186,72 @@ def _apply_section(section_name: str, current, data: dict, warnings: list[str]):
         if expected is float and type(value) is int:
             value = float(value)
         if type(value) is not expected:
-            warnings.append(
-                f"{section_name}.{key}: expected {expected.__name__}, got {value!r}, "
-                f"keeping default {default!r}"
-            )
+            result.warnings.append(
+                f"{name}: expected {expected.__name__}, got {value!r}, keeping default {default!r}")
+            result.notes.append(f"{key} = {value!r} hat den falschen Typ, Standard {_toml(default)}")
             continue
         bounds = _RANGES.get((section_name, key))
         if bounds and not bounds[0] <= value <= bounds[1]:
-            warnings.append(
-                f"{section_name}.{key}={value} outside {bounds[0]}–{bounds[1]}, "
-                f"keeping default {default!r}"
-            )
+            result.warnings.append(
+                f"{name}={value} outside {bounds[0]}–{bounds[1]}, keeping default {default!r}")
+            result.notes.append(f"{key} = {value} liegt nicht zwischen {bounds[0]} und {bounds[1]}, "
+                                f"Standard {_toml(default)}")
+            continue
+        choices = _CHOICES.get((section_name, key))
+        if choices and value not in choices:
+            result.warnings.append(f"{name}={value!r} unknown, keeping default {default!r}")
+            result.notes.append(f"{key} = {_toml(value)} ist unbekannt, Standard {_toml(default)}")
             continue
         updates[key] = value
     return replace(current, **updates)
+
+
+# ---- writing -------------------------------------------------------------------------------
+
+def _toml(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return repr(value)
+
+
+def render_config(config: Config, notes: list[str] = ()) -> str:
+    """The configuration as commented TOML."""
+    lines = [_HEADER]
+    if notes:
+        lines.append("# Korrigiert beim letzten Start:")
+        lines += [f"#   {note}" for note in notes]
+        lines.append("")
+    for section in fields(config):
+        values = getattr(config, section.name)
+        lines.append(f"# {_COMMENTS.get(section.name, '')}".rstrip())
+        lines.append(f"[{section.name}]")
+        for f in fields(values):
+            comment = _COMMENTS.get(f"{section.name}.{f.name}")
+            if comment:
+                lines.append(f"# {comment}")
+            lines.append(f"{f.name} = {_toml(getattr(values, f.name))}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def repair_config(directory: Path | None, result: LoadResult) -> str | None:
+    """Write a template if there is no file; rewrite a faulty file with the valid values and
+    defaults for the rest, keeping the original as backup. Returns what was done (for the
+    log), None if nothing was written. A read-only stick is no error."""
+    if directory is None:
+        return None
+    path = directory / CONFIG_FILENAME
+    try:
+        if result.source is None:
+            path.write_text(render_config(result.config), encoding="utf-8")
+            return f"template written to {path}"
+        if result.notes:
+            backup = path.with_name(path.name + BACKUP_SUFFIX)
+            backup.write_bytes(path.read_bytes())
+            path.write_text(render_config(result.config, result.notes), encoding="utf-8")
+            return f"{path.name} repaired, original kept as {backup.name}"
+    except OSError as exc:
+        return f"{path.name} not written: {exc}"
+    return None

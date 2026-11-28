@@ -62,3 +62,72 @@ def test_float_values_accept_ints(tmp_path):
     result = load_config(tmp_path)
     assert result.config.flash.idle == 0.0 and result.config.flash.capture == 1.0
     assert result.warnings == []
+
+
+# ---- template and repair ------------------------------------------------------------------
+
+from photobox.core.config import (BACKUP_SUFFIX, CONFIG_FILENAME, render_config,  # noqa: E402
+                                  repair_config)
+
+
+def test_template_is_written_and_reads_back_as_defaults(tmp_path):
+    result = load_config(tmp_path)
+    assert "template" in repair_config(tmp_path, result)
+    text = (tmp_path / CONFIG_FILENAME).read_text(encoding="utf-8")
+    assert 'style = "standard"' in text and "hochzeit" in text
+    again = load_config(tmp_path)
+    assert again.config == Config() and again.warnings == []
+    assert repair_config(tmp_path, again) is None  # a valid file is left alone
+
+
+def test_faulty_file_keeps_valid_values_and_backs_up(tmp_path):
+    original = '[ui]\nstyle = "Hochzeitt"\n[flow]\nshots = 9\ncountdown_first = 7\n'
+    write(tmp_path, original)
+    result = load_config(tmp_path)
+    assert result.config.flow.countdown_first == 7
+    assert result.config.ui.style == "standard"
+    assert "repaired" in repair_config(tmp_path, result)
+    assert (tmp_path / (CONFIG_FILENAME + BACKUP_SUFFIX)).read_text(encoding="utf-8") == original
+    text = (tmp_path / CONFIG_FILENAME).read_text(encoding="utf-8")
+    assert "Korrigiert" in text and "Hochzeitt" in text
+    again = load_config(tmp_path)
+    assert again.warnings == [] and again.config.flow.countdown_first == 7
+
+
+def test_syntax_error_backs_up_and_resets(tmp_path):
+    write(tmp_path, '[ui]\nstyle = "disco\n')
+    result = load_config(tmp_path)
+    assert result.config == Config()
+    repair_config(tmp_path, result)
+    assert (tmp_path / (CONFIG_FILENAME + BACKUP_SUFFIX)).exists()
+    assert load_config(tmp_path).warnings == []
+
+
+def test_style_is_read(tmp_path):
+    write(tmp_path, '[ui]\nstyle = "disco"\n')
+    assert load_config(tmp_path).config.ui.style == "disco"
+
+
+def test_bom_and_ansi_are_accepted(tmp_path):
+    (tmp_path / CONFIG_FILENAME).write_bytes('﻿[ui]\nstyle = "rocknroll"\n'.encode("utf-8"))
+    result = load_config(tmp_path)
+    assert result.config.ui.style == "rocknroll" and result.warnings == []
+    (tmp_path / CONFIG_FILENAME).write_bytes('# Größe\n[flow]\nshots = 2\n'.encode("cp1252"))
+    result = load_config(tmp_path)
+    assert result.config.flow.shots == 2 and len(result.notes) == 1  # rewritten as UTF-8
+
+
+def test_read_only_stick_is_no_error(tmp_path):
+    tmp_path.chmod(0o500)
+    try:
+        assert "not written" in repair_config(tmp_path, load_config(tmp_path))
+    finally:
+        tmp_path.chmod(0o700)
+
+
+def test_strings_round_trip():
+    from dataclasses import replace
+    config = replace(Config(), camera=replace(Config().camera, focusmode='A "quoted" \\ value'))
+    import tomllib
+    data = tomllib.loads(render_config(config))
+    assert data["camera"]["focusmode"] == 'A "quoted" \\ value'
