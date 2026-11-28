@@ -125,14 +125,26 @@ Einstellungen nicht auf.
 | Auslösen aus laufender Vorschau ohne eigenen Fokusbefehl | **nein**: nahes Motiv unscharf, Fokus blieb auf der Ferne. Die alte Software hat also nicht vor jedem Bild scharfgestellt |
 | `output=Off` (Vorschau aus, Auswahl: TFT, PC, Off), danach `autofocusdrive` | vermutlich nein (0,02 s), Motiv stand dabei nicht mehr vor der Kamera |
 
-**Offenes Risiko:** Unter welchen Bedingungen die 1000D zuverlässig neu scharfstellt
-(Wartezeit, weitere Umschaltschritte), ist ungeklärt. Wird zu Beginn der Kamera-Phase mit
-einem gezielten Testablauf geklärt. Rückfallebene: einmal beim Start scharfstellen, danach fester Fokus.
+**Gelöst zu Beginn von Phase 2 (28.11.2026):** Fokus mit `manualfocusdrive` gezielt verstellt
+(Schärfe im Live-Bild sank auf 46 %), dann Varianten gemessen:
+
+| Variante | Ergebnis |
+| --- | --- |
+| `autofocusdrive` während Live-View, nach `viewfinder=0`, nach Neuverbindung | **wirkungslos** (kehrt nach 0,02 s zurück) |
+| `manualfocusdrive` (Near/Far 1–3) während Live-View | wirkt, Fokusmotor verstellbar |
+| **`viewfinder=0`, dann `capture`** | **Kamera stellt beim Auslösen selbst scharf** (Spiegel-Autofokus wie beim Durchdrücken). 5 von 5 Durchgängen aus verstelltem Fokus wieder scharf (Schärfe 9 → 19,5–19,8) |
+
+Zeiten je Foto: Vorschau aus 0,1 s, Auslösen mit Fokus 1,4–1,7 s, erstes neues Vorschaubild nach
+1,3 s, Download 4 MB aus dem Kamera-RAM < 0,1 s. Die Live-Vorschau fehlt also ca. 3 s pro Foto.
+Bestätigt mit Motiv in ca. 2,5 m und ca. 70 cm im Testprogramm mit Live-Bild und Messrahmen auf
+dem Monitor: Ausschnitte der Bildmitte scharf.
+
+**Folgerung:** Ablauf je Foto: `viewfinder=0` → `capture` → Download → `viewfinder=1`.
+`autofocusdrive` wird nicht verwendet. Fokusmodus „One Shot“ oder „AI Focus“ mit Schärfepriorität:
+Findet die Kamera keinen Fokus (z. B. Objektivdeckel), löst sie nicht aus (Fehler `-1`).
 
 **Folgerung für das Design:**
-- **Scharfstellen nur mit beendeter Live-Vorschau.** Die Software muss die Vorschau anhalten,
-  fokussieren und neu starten. Ob die Kamera wirklich scharfgestellt hat, lässt sich an der
-  Dauer und an der Schärfe des Live-Bilds danach ablesen.
+- **Scharfstellen beim Auslösen mit ausgeschalteter Live-Vorschau** (`viewfinder=0`, siehe oben).
 - Die Kamera meldet nicht zuverlässig, ob sie scharfstellen konnte. Mit Deckel löst sie nicht
   aus. Eine Prüfung des Live-View-Bilds vor der Aufnahme kann Deckel und Fehlfokus erkennen,
   zum Beispiel über Helligkeit, Kontrast und ein Schärfemaß (Laplace-Filter). Gemessen:

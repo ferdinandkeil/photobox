@@ -146,9 +146,9 @@ Einschalt-Checkliste, Objektivdeckel, Kamera aus- und einschalten, Stick einstec
   lautet „Kamera aus- und wieder einschalten“. Danach verbindet sich der Thread neu.
 - **Bildprüfung vor der Aufnahme** anhand des Live-Bilds: Helligkeit, Kontrast, Schärfemaß.
   Erkennt Objektivdeckel und grobe Fehlfokussierung, weil die Kamera beides nicht zuverlässig meldet.
-- **Scharfstellen:** Ziel ist ein Fokus vor jedem Bild. Wie die 1000D zuverlässig neu fokussiert,
-  ist offen (siehe Abschnitt 13). Die Schnittstelle bietet dafür `focus()` und `capture()`. Die
-  gewählte Strategie steckt nur in der realen Kamera-Umsetzung.
+- **Scharfstellen vor jedem Foto:** Live-Vorschau aus (`viewfinder=0`), auslösen (die Kamera
+  stellt dabei selbst scharf), herunterladen, Live-Vorschau wieder an. Etwa 3 s ohne Vorschau je Foto.
+  `autofocusdrive` wirkt bei der 1000D nicht und wird nicht verwendet.
 - Die Kamera-Einstellungen (Bildformat, Weißabgleich, Fokusmodus) werden beim Verbinden gesetzt
   und kommen aus der Konfiguration.
 
@@ -301,7 +301,6 @@ photobox/
 
 | Punkt | Klärung in |
 | --- | --- |
-| Zuverlässiges Neu-Fokussieren der 1000D (Bedingungen, Wartezeit, Umschaltschritte); Rückfallebene fester Fokus | Kamera-Phase, zu Beginn |
 | Verhalten des Druckers bei jeder Fehlerart (druckt er nach der Behebung selbst weiter?), nicht getestete Codes | Drucker-Phase |
 | Genauer Sicherheitsrand und Collage-Layout | Drucker-Phase |
 | Gleichzeitiger Zugriff auf das USB-Gerät durch `status` und einen laufenden Druck | Drucker-Phase |
