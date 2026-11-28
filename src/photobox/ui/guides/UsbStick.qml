@@ -1,11 +1,11 @@
-// USB stick seen from above, plug pointing right. Its plug tip sits at (tipX, centerY)
-// relative to the drawing; `offset` moves it left (out of the port) in drawing widths.
+// USB stick seen from above, plug pointing down into the middle USB block. `offset` moves it
+// up (out of the port) in drawing heights.
 import QtQuick 2.15
 
 Canvas {
     id: canvas
-    property real tipX: 0.45
-    property real centerY: 0.51
+    property real centerX: 0.485
+    property real tipY: 0.31
     property real offset: 0
     property string label: "photobox"
     readonly property SketchStyle s: SketchStyle {}
@@ -13,33 +13,37 @@ Canvas {
     anchors.fill: parent
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
-    transform: Translate { x: -canvas.offset * canvas.width }
+    transform: Translate { y: -canvas.offset * canvas.height }
 
     onPaint: {
         var ctx = getContext("2d")
         var W = width, H = height
         ctx.reset()
-        ctx.lineWidth = Math.max(1.5, W * 0.004)
+        ctx.lineWidth = Math.max(1.5, W * 0.005)
         ctx.lineJoin = "round"
-        var plugW = 0.07, bodyW = 0.2, h = 0.12
-        var px = (tipX - plugW) * W, y = (centerY - h / 2) * H
+        var w = 0.13 * W, plugH = 0.06 * H, bodyH = 0.22 * H
+        var x = centerX * W - w / 2, py = tipY * H - plugH
         // metal plug
         ctx.beginPath()
-        ctx.rect(px, y + 0.15 * h * H, plugW * W, 0.7 * h * H)
+        ctx.rect(x + 0.15 * w, py, 0.7 * w, plugH)
         ctx.fillStyle = s.metal; ctx.fill()
         ctx.strokeStyle = s.dark; ctx.stroke()
-        // body with rounded back
-        var bx = px - bodyW * W, r = 0.3 * h * H
+        // body with rounded top
+        var by = py - bodyH, r = 0.3 * w
         ctx.beginPath()
-        ctx.moveTo(px, y); ctx.lineTo(bx + r, y); ctx.arcTo(bx, y, bx, y + r, r)
-        ctx.lineTo(bx, y + h * H - r); ctx.arcTo(bx, y + h * H, bx + r, y + h * H, r)
-        ctx.lineTo(px, y + h * H); ctx.closePath()
+        ctx.moveTo(x, py); ctx.lineTo(x, by + r); ctx.arcTo(x, by, x + r, by, r)
+        ctx.lineTo(x + w - r, by); ctx.arcTo(x + w, by, x + w, by + r, r)
+        ctx.lineTo(x + w, py); ctx.closePath()
         ctx.fillStyle = s.white; ctx.fill()
         ctx.strokeStyle = s.dark; ctx.stroke()
-        // label
+        // label along the stick
+        ctx.save()
+        ctx.translate(x + w / 2, by + bodyH / 2)
+        ctx.rotate(-Math.PI / 2)
         ctx.fillStyle = s.dark
-        ctx.font = "bold " + Math.round(0.045 * H) + "px sans-serif"
+        ctx.font = "bold " + Math.round(0.28 * w) + "px sans-serif"
         ctx.textAlign = "center"; ctx.textBaseline = "middle"
-        ctx.fillText(label, bx + bodyW * W / 2, y + h * H / 2)
+        ctx.fillText(label, 0, 0)
+        ctx.restore()
     }
 }
