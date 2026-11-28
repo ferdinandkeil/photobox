@@ -1,1 +1,1 @@
-"""Kern der Photobox: Ablauf, Fehlerkatalog, Konfiguration. Ohne Qt und ohne Hardware."""
+"""Photobox core: flow control, error catalog, configuration. No Qt, no hardware."""

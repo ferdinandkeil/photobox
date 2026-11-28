@@ -1,7 +1,7 @@
-"""Konfiguration mit eingebauten Standardwerten.
+"""Configuration with built-in defaults.
 
-Optional überschreibt eine Datei `photobox.toml` (auf dem USB-Stick) einzelne Werte.
-Ungültige oder unbekannte Einträge werden gemeldet und ignoriert, die Box startet immer.
+An optional file `photobox.toml` (on the USB stick) overrides individual values.
+Invalid or unknown entries are reported and ignored; the box always starts.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ CONFIG_FILENAME = "photobox.toml"
 
 @dataclass(frozen=True)
 class FlowConfig:
-    """Zeiten und Ablauf eines Durchgangs (Sekunden)."""
+    """Timing and flow of one session (seconds)."""
 
     shots: int = 4
     countdown_first: int = 5
@@ -29,7 +29,7 @@ class Config:
     flow: FlowConfig = field(default_factory=FlowConfig)
 
 
-# Wertebereiche für Zahlen: (Minimum, Maximum)
+# Allowed ranges for numbers: (minimum, maximum)
 _RANGES: dict[tuple[str, str], tuple[int, int]] = {
     ("flow", "shots"): (1, 4),
     ("flow", "countdown_first"): (1, 30),
@@ -46,7 +46,7 @@ class LoadResult:
 
 
 def load_config(directory: Path | None) -> LoadResult:
-    """Lädt `photobox.toml` aus `directory`, falls vorhanden. Fehler führen nie zum Abbruch."""
+    """Load `photobox.toml` from `directory` if present. Errors never abort."""
     result = LoadResult(config=Config())
     if directory is None:
         return result
@@ -58,7 +58,7 @@ def load_config(directory: Path | None) -> LoadResult:
         with path.open("rb") as f:
             data = tomllib.load(f)
     except (OSError, tomllib.TOMLDecodeError) as exc:
-        result.warnings.append(f"{path.name} nicht lesbar, Standardwerte werden genutzt: {exc}")
+        result.warnings.append(f"{path.name} unreadable, using defaults: {exc}")
         return result
     result.config = _apply(Config(), data, result.warnings)
     return result
@@ -69,10 +69,10 @@ def _apply(config: Config, data: dict, warnings: list[str]) -> Config:
     updates = {}
     for section_name, section_data in data.items():
         if section_name not in sections:
-            warnings.append(f"Unbekannter Abschnitt [{section_name}] ignoriert")
+            warnings.append(f"unknown section [{section_name}] ignored")
             continue
         if not isinstance(section_data, dict):
-            warnings.append(f"[{section_name}] ist kein Abschnitt, ignoriert")
+            warnings.append(f"[{section_name}] is not a section, ignored")
             continue
         current = getattr(config, section_name)
         updates[section_name] = _apply_section(section_name, current, section_data, warnings)
@@ -84,22 +84,22 @@ def _apply_section(section_name: str, current, data: dict, warnings: list[str]):
     updates = {}
     for key, value in data.items():
         if key not in known:
-            warnings.append(f"Unbekannter Wert {section_name}.{key} ignoriert")
+            warnings.append(f"unknown value {section_name}.{key} ignored")
             continue
         default = getattr(current, key)
         expected = type(default)
-        # bool ist in Python eine Unterklasse von int, daher genau prüfen
+        # bool is a subclass of int in Python, so compare types exactly
         if type(value) is not expected:
             warnings.append(
-                f"{section_name}.{key}: erwartet {expected.__name__}, erhalten {value!r}, "
-                f"Standardwert {default!r} bleibt"
+                f"{section_name}.{key}: expected {expected.__name__}, got {value!r}, "
+                f"keeping default {default!r}"
             )
             continue
         bounds = _RANGES.get((section_name, key))
         if bounds and not bounds[0] <= value <= bounds[1]:
             warnings.append(
-                f"{section_name}.{key}={value} außerhalb {bounds[0]}–{bounds[1]}, "
-                f"Standardwert {default!r} bleibt"
+                f"{section_name}.{key}={value} outside {bounds[0]}–{bounds[1]}, "
+                f"keeping default {default!r}"
             )
             continue
         updates[key] = value

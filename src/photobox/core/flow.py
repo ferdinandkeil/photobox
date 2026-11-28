@@ -1,0 +1,320 @@
+"""Flow control: the photobox state machine.
+
+Runs on the main thread. Events are fed in through `handle()` and processed in order.
+Events raised while processing (e.g. by a simulation without delay) are queued, never
+processed re-entrantly.
+
+Errors are regular states. Unexpected events are logged, never swallowed silently.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from enum import Enum
+
+from .config import Config
+from .errors import UNKNOWN_ID, Action, ErrorInfo, lookup
+from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone, DeviceFailed,
+                     DeviceReady, Event, PrintDone, TimerExpired)
+from .ports import Assembler, Camera, Panel, Printer, Scheduler, Storage
+
+log = logging.getLogger(__name__)
+
+# Buttons (1 = red trigger). Provisional assignment until phase 6.
+BTN_TRIGGER = 1
+BTN_CANCEL = 2
+BTN_PRINT = 4
+
+TIMER_TICK = "countdown"
+TIMER_RESULT = "result"
+
+DEVICES = ("camera", "printer", "storage")
+
+
+class State(Enum):
+    CHECKING = "checking"
+    READY = "ready"
+    COUNTDOWN = "countdown"
+    CAPTURING = "capturing"
+    ASSEMBLING = "assembling"
+    RESULT = "result"
+    PRINTING = "printing"
+    ERROR = "error"
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    """Immutable state for the user interface."""
+
+    state: State
+    countdown: int = 0
+    shot: int = 0  # number of photos taken so far
+    shots: int = 4
+    collage: bytes | None = None
+    error: ErrorInfo | None = None
+    lights: frozenset[int] = field(default_factory=frozenset)
+
+
+class Flow:
+    def __init__(self, config: Config, camera: Camera, printer: Printer, storage: Storage,
+                 panel: Panel, scheduler: Scheduler, assembler: Assembler):
+        self._cfg = config.flow
+        self._camera = camera
+        self._printer = printer
+        self._storage = storage
+        self._panel = panel
+        self._scheduler = scheduler
+        self._assembler = assembler
+        self._listeners: list[Callable[[Snapshot], None]] = []
+        self._queue: deque[Event] = deque()
+        self._busy = False
+
+        self._snap = Snapshot(State.CHECKING, shots=self._cfg.shots)
+        self._pending: set[str] = set()
+        self._images: list[bytes] = []
+        self._collage: bytes | None = None  # survives errors and re-checking
+        self._print_after_check = False  # resume printing after a fixed printer error
+
+    # ---- public interface -----------------------------------------------------------------
+
+    @property
+    def snapshot(self) -> Snapshot:
+        return self._snap
+
+    def subscribe(self, listener: Callable[[Snapshot], None]) -> None:
+        self._listeners.append(listener)
+
+    def start(self) -> None:
+        self._run(self._enter_checking)
+
+    def handle(self, event: Event) -> None:
+        self._queue.append(event)
+        self._run(None)
+
+    # ---- processing -----------------------------------------------------------------------
+
+    def _run(self, action: Callable[[], None] | None) -> None:
+        """Execute `action` and drain the event queue, never re-entrantly."""
+        if self._busy:
+            if action is not None:
+                raise RuntimeError("re-entrant flow action")
+            return
+        self._busy = True
+        try:
+            if action is not None:
+                self._guarded(action, "start")
+            while self._queue:
+                ev = self._queue.popleft()
+                self._guarded(lambda: self._dispatch(ev), ev)
+        finally:
+            self._busy = False
+
+    def _guarded(self, fn: Callable[[], None], what) -> None:
+        # A bug in the flow must never silently stop the box: show the generic error.
+        try:
+            fn()
+        except Exception:
+            log.exception("error while processing %r", what)
+            self._enter_error(lookup(UNKNOWN_ID))
+
+    def _dispatch(self, ev: Event) -> None:
+        state = self._snap.state
+        handler = getattr(self, f"_on_{state.value}")
+        if not handler(ev):
+            log.warning("event %r not expected in state %s, ignored", ev, state.value)
+
+    # Each handler returns True if it handled the event.
+
+    def _on_checking(self, ev: Event) -> bool:
+        if isinstance(ev, DeviceReady) and ev.device in self._pending:
+            self._pending.discard(ev.device)
+            if not self._pending:
+                if self._print_after_check:
+                    self._enter_printing()
+                else:
+                    self._enter_ready()
+            return True
+        if isinstance(ev, DeviceFailed):
+            self._enter_error(lookup(ev.error_id), ev.detail)
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True  # no operation while checking
+        return False
+
+    def _on_ready(self, ev: Event) -> bool:
+        if isinstance(ev, ButtonPressed):
+            if ev.button == BTN_TRIGGER:
+                self._images = []
+                self._enter_countdown(self._cfg.countdown_first)
+            return True  # other buttons have no function here
+        return self._device_failure(ev)
+
+    def _on_countdown(self, ev: Event) -> bool:
+        if isinstance(ev, TimerExpired) and ev.name == TIMER_TICK:
+            remaining = self._snap.countdown - 1
+            if remaining > 0:
+                self._update(countdown=remaining)
+            else:
+                self._scheduler.cancel(TIMER_TICK)
+                self._enter_capturing()
+            return True
+        if isinstance(ev, ButtonPressed):
+            if ev.button == BTN_CANCEL:
+                self._scheduler.cancel(TIMER_TICK)
+                self._enter_ready()
+            return True
+        return self._device_failure(ev)
+
+    def _on_capturing(self, ev: Event) -> bool:
+        if isinstance(ev, CaptureDone) and ev.index == len(self._images):
+            self._images.append(ev.image)
+            self._panel.set_flash(0.0)
+            if len(self._images) < self._cfg.shots:
+                self._enter_countdown(self._cfg.countdown_next)
+            else:
+                self._enter_assembling()
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True  # no operation while capturing
+        return self._device_failure(ev)
+
+    def _on_assembling(self, ev: Event) -> bool:
+        if isinstance(ev, AssemblyDone):
+            self._enter_result(ev.image)
+            return True
+        if isinstance(ev, AssemblyFailed):
+            self._enter_error(lookup("photo.assembly_failed"), ev.detail)
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True
+        return self._device_failure(ev)
+
+    def _on_result(self, ev: Event) -> bool:
+        if isinstance(ev, ButtonPressed):
+            if ev.button == BTN_PRINT and self._cfg.printing_enabled:
+                self._scheduler.cancel(TIMER_RESULT)
+                self._enter_printing()
+            elif ev.button in (BTN_CANCEL, BTN_TRIGGER):
+                self._scheduler.cancel(TIMER_RESULT)
+                self._collage = None
+                self._enter_ready()
+            return True
+        if isinstance(ev, TimerExpired) and ev.name == TIMER_RESULT:
+            self._collage = None
+            self._enter_ready()
+            return True
+        return self._device_failure(ev)
+
+    def _on_printing(self, ev: Event) -> bool:
+        if isinstance(ev, PrintDone):
+            self._print_after_check = False
+            self._collage = None
+            self._enter_ready()
+            return True
+        if isinstance(ev, DeviceFailed) and ev.device == "printer":
+            self._print_after_check = True
+            self._enter_error(lookup(ev.error_id), ev.detail)
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True
+        return self._device_failure(ev)
+
+    def _on_error(self, ev: Event) -> bool:
+        if isinstance(ev, ButtonPressed):
+            actions = self._snap.error.actions if self._snap.error else (Action.RETRY,)
+            if ev.button == BTN_TRIGGER and Action.RETRY in actions:
+                self._enter_checking()
+            elif ev.button == BTN_CANCEL and Action.CANCEL in actions:
+                self._print_after_check = False
+                self._collage = None
+                self._enter_checking()
+            return True
+        if isinstance(ev, (DeviceFailed, DeviceReady, TimerExpired, CaptureDone, PrintDone,
+                           AssemblyDone, AssemblyFailed)):
+            return True  # late results are irrelevant; only the operator's confirmation counts
+        return False
+
+    def _device_failure(self, ev: Event) -> bool:
+        """Device failures lead from any state to the error display."""
+        if isinstance(ev, DeviceFailed):
+            self._enter_error(lookup(ev.error_id), ev.detail)
+            return True
+        return False
+
+    # ---- state transitions ----------------------------------------------------------------
+
+    def _enter_checking(self) -> None:
+        self._pending = set(DEVICES)
+        self._set(State.CHECKING, lights=frozenset())
+        self._panel.set_flash(0.0)
+        self._storage.check()
+        self._camera.check()
+        self._printer.check()
+
+    def _enter_ready(self) -> None:
+        self._set(State.READY, lights=frozenset({BTN_TRIGGER}))
+
+    def _enter_countdown(self, seconds: int) -> None:
+        self._set(State.COUNTDOWN, countdown=seconds, shot=len(self._images),
+                  lights=frozenset({BTN_CANCEL}))
+        self._panel.set_flash(0.2)
+        self._scheduler.start(TIMER_TICK, 1.0, repeat=True)
+
+    def _enter_capturing(self) -> None:
+        self._set(State.CAPTURING, countdown=0, lights=frozenset())
+        self._panel.set_flash(1.0)
+        self._camera.capture(len(self._images))
+
+    def _enter_assembling(self) -> None:
+        self._set(State.ASSEMBLING, shot=len(self._images), lights=frozenset())
+        self._assembler.assemble(list(self._images))
+
+    def _enter_result(self, collage: bytes) -> None:
+        self._collage = collage
+        lights = {BTN_CANCEL}
+        if self._cfg.printing_enabled:
+            lights.add(BTN_PRINT)
+        self._set(State.RESULT, collage=collage, lights=frozenset(lights))
+        self._scheduler.start(TIMER_RESULT, float(self._cfg.result_display))
+
+    def _enter_printing(self) -> None:
+        self._set(State.PRINTING, collage=self._collage, lights=frozenset())
+        self._printer.print_image(self._collage)
+
+    def _enter_error(self, info: ErrorInfo, detail: str = "") -> None:
+        log.error("error %s%s", info.id, f": {detail}" if detail else "")
+        self._scheduler.cancel(TIMER_TICK)
+        self._scheduler.cancel(TIMER_RESULT)
+        self._panel.set_flash(0.0)
+        lights = set()
+        if Action.RETRY in info.actions:
+            lights.add(BTN_TRIGGER)
+        if Action.CANCEL in info.actions:
+            lights.add(BTN_CANCEL)
+        self._set(State.ERROR, error=info, lights=frozenset(lights))
+
+    # ---- helpers --------------------------------------------------------------------------
+
+    def _set(self, state: State, **changes) -> None:
+        if state != State.ERROR:
+            changes.setdefault("error", None)
+        if state in (State.READY, State.CHECKING):
+            changes.setdefault("collage", None)
+            changes.setdefault("shot", 0)
+        old = self._snap.state
+        self._snap = replace(self._snap, state=state, **changes)
+        if old != state:
+            log.info("state %s -> %s", old.value, state.value)
+        self._panel.set_lights(self._snap.lights)
+        self._notify()
+
+    def _update(self, **changes) -> None:
+        self._snap = replace(self._snap, **changes)
+        self._notify()
+
+    def _notify(self) -> None:
+        for listener in self._listeners:
+            listener(self._snap)

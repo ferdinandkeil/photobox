@@ -44,17 +44,19 @@ auf dem PC simulierte. Fehler sind normale Zustände des Ablaufs, jeder mit Anle
 │ ui/        QML-Ansichten, Anleitungs-Bausteine, Bridge      │  kennt nur den Zustand
 ├────────────────────────────────────────────────────────────┤
 │ core/      Zustandsautomat, Ablauf, Fehlerkatalog,          │  reines Python, ohne Qt
-│            Collage, Ablage (DCF), Konfiguration             │  und ohne Hardware
+│            Collage, Ablage (DCF), Konfiguration,            │  und ohne Hardware
+│            Schnittstellen (ports): Camera, Printer, …       │
 ├────────────────────────────────────────────────────────────┤
-│ devices/   Schnittstellen: Camera, Printer, Panel, Storage  │
-│            real/  (gphoto2, CUPS, gpiozero, Dateisystem)    │  austauschbar
+│ devices/   real/  (gphoto2, CUPS, gpiozero, Dateisystem)    │  setzen die ports um,
 │            sim/   (Simulation für PC und Tests)             │
 └────────────────────────────────────────────────────────────┘
 ```
 
 - **core** kennt keine Bibliothek für Hardware oder Oberfläche. Es ist vollständig mit pytest testbar.
-- **devices** definiert pro Gerät eine schmale Schnittstelle (abstrakte Klasse). Welche
-  Umsetzung geladen wird, entscheidet der Start (`photobox --sim` auf dem PC).
+- **core/ports.py** definiert pro Gerät eine schmale Schnittstelle (abstrakte Klasse). So hängt
+  der Kern von keinem Gerätepaket ab, sondern die Geräte vom Kern.
+- **devices** setzt diese Schnittstellen um. Welche Umsetzung geladen wird, entscheidet der
+  Start (`photobox --sim` auf dem PC).
 - **ui** zeigt den Zustand an und meldet Eingaben. Es entscheidet nichts selbst.
 
 ## 3. Nebenläufigkeit
@@ -275,8 +277,9 @@ Aktualisieren: Schreibschutz aus, neue Version einspielen, Installationsskript e
 ```
 photobox/
 ├── src/photobox/
-│   ├── core/          Zustandsautomat, Ablauf, Fehlerkatalog, Collage, Ablage, Konfiguration
-│   ├── devices/       Schnittstellen
+│   ├── core/          Zustandsautomat, Ablauf, Fehlerkatalog, Collage, Ablage, Konfiguration,
+│   │                  Schnittstellen der Geräte (ports.py)
+│   ├── devices/
 │   │   ├── real/      gphoto2, CUPS, gpiozero, Dateisystem
 │   │   └── sim/       Simulation
 │   ├── ui/            Bridge (Python), QML-Ansichten

@@ -1,6 +1,6 @@
 # CLAUDE.md – Photobox
 
-Maßgebliche Projektdokumente: `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md` (beide noch zu erstellen)
+Maßgebliche Projektdokumente: `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`
 
 Grundlagen aus der Vorbereitung: `docs/ziele.md` (Ziele, Leitlinien, Entscheidungen), `docs/praxistest.md` (Ergebnisse auf aktuellem Raspberry Pi OS), `docs/selphy-fehler.md` (Druckerfehler und Reset über Gutenprint)
 
@@ -15,6 +15,12 @@ Grundlagen aus der Vorbereitung: `docs/ziele.md` (Ziele, Leitlinien, Entscheidun
 
 - Strikt phasenweise arbeiten; nach jeder Phase Feedback einholen, bevor die nächste beginnt.
 - Neuentwicklung: Aus der Vorgängersoftware (reuterbal/photobooth, AGPL-3.0) wird **kein Code übernommen**. Sie dient nur als Referenz für das bisherige Verhalten.
+
+## Sprache
+
+- **Im Code Englisch:** Kommentare, Docstrings, Bezeichner und Protokollmeldungen, damit internationale Entwickler den Code lesen können.
+- **Deutsch:** Texte für die Bedienung (Oberfläche, Fehlermeldungen, Anleitungen), die Dokumentation (`*.md`, `docs/`) und Commit-Nachrichten.
+- Lokale Tests laufen in der Conda-Umgebung `photobox` (andere Umgebungen nie verändern oder löschen).
 
 ## Ordnerstruktur (lokal)
 

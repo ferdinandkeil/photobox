@@ -24,5 +24,5 @@ def test_setup_creates_logfile_with_start_number(tmp_path):
     line = logfile.read_text(encoding="utf-8").strip()
     assert line.startswith("[0001 +")
     assert "Hallo" in line
-    # Zweiter Start bekommt die nächste Nummer
+    # A second start gets the next number
     assert setup_logging(log_dir)[0] == 2

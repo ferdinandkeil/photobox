@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "photobox"
 version = "0.1.0"
-description = "Software für eine Fotobox mit Raspberry Pi, Canon EOS und SELPHY-Drucker"
+description = "Software for a photo booth with Raspberry Pi, Canon EOS and SELPHY printer"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.13"
-# Auf dem Raspberry Pi kommen alle Abhängigkeiten als Systempakete (siehe system/),
-# auf dem PC aus der Conda-Umgebung (environment.yml). Deshalb hier keine Pflichtabhängigkeiten.
+# On the Raspberry Pi all dependencies come as system packages (see system/),
+# on the PC from the conda environment (environment.yml). Hence no required dependencies here.
 dependencies = []
 
 [project.scripts]

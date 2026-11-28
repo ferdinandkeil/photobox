@@ -53,5 +53,5 @@ def test_unknown_entries_are_reported(tmp_path):
     write(tmp_path, "lose = 2\n[flow]\nfoo = 1\n[bar]\nx = 1\n")
     result = load_config(tmp_path)
     assert result.config == Config()
-    # lose (kein Abschnitt), flow.foo (unbekannt), [bar] (unbekannt)
+    # lose (not a section), flow.foo (unknown), [bar] (unknown)
     assert len(result.warnings) == 3
