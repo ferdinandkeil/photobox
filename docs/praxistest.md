@@ -140,6 +140,28 @@ jeweils nur einer das USB-Gerät belegen kann.
 | Status ohne laufenden Druckauftrag | jederzeit abfragbar: `printer-state`, `printer-state-reasons`, `media-ready` (zeigt eingelegt `100x148mm`) | nur über einen Aufruf des Backends mit `-s` (als root): „Idle“, Medientyp „P“ |
 | Testdruck | randlos, roter Rahmen (Bildrand) nicht sichtbar. Schwarzer Rahmen: links 2 mm über der Perforation, rechts direkt auf der Perforation, oben 2 mm und unten 1 mm Abstand zum Rand. Farben ok, alle 16 Graustufen unterscheidbar | JPEG direkt an den Drucker (ohne CUPS): roter Rahmen sichtbar, etwa 0,5 mm nach rechts versetzt, rechts leicht über der Perforation |
 
+#### Schärfevergleich mit der Testseite
+
+Testseite `selphy_cp1300_testseite_postkarte.png` (1248 × 1872 px, 300 dpi, mit Überdruck für
+randlosen Druck), einmal über Gutenprint (`StpBorderless=True`, `ppi=300`, also ohne Skalierung
+durch CUPS), einmal als JPEG direkt per IPP.
+
+| Merkmal | Gutenprint | IPP direkt |
+| --- | --- | --- |
+| Gesamteindruck | **schärfer** | weicher |
+| Linienraster 1 px horizontal | schwierig | schwierig |
+| Linienraster 1 px vertikal | scharf | schlechter |
+| Kleinste Schrift (3–4 pt) | lesbar | lesbar |
+| Beschnitt hochkant (laut mm-Skala) | oben 3 mm, links 5,5 mm, unten 6 mm, rechts 3 mm | nicht erfasst |
+| Text (unter 20-facher Vergrößerung) | Oberkante ausgeblichen, Unterkante satt schwarz | ebenso |
+
+Der helle bzw. satte Rand an Text tritt auf beiden Wegen gleich auf. Er liegt also nicht am
+Treiber, sondern vermutlich am Farbversatz zwischen den drei Farbdurchläufen des Druckers.
+Die Software kann das nicht beeinflussen.
+
+**Folgerung:** Gutenprint bestätigt. Das Collage-Layout braucht einen Sicherheitsrand von
+mindestens 6 mm, der Beschnitt ist ungleichmäßig. Feinabstimmung in der Drucker-Phase.
+
 Bei einem der Ausdrucke fehlte Cyan („Blau“). Welcher es war, ist nicht mehr
 feststellbar. Ein Kandidat ist eine fast leere Farbfolie. Beobachten, ob das wieder auftritt.
 
