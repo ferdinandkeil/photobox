@@ -219,3 +219,26 @@ def test_job_timeout(rig):
     rig.cups.job_states = [5]  # never completes
     rig.printer.print_image(collage())
     assert rig.wait(timeout=5)[0].error_id == "printer.unknown"
+
+
+def test_silent_printer_while_finishing_is_not_an_error(rig):
+    # Seen on the device: one status call without answer while the printer prints
+    rig.helper.statuses = [Status("Idle"), Status("unknown", detail="ERROR: timeout"),
+                           Status("Printing LAMINATE"), Status("Idle")]
+    rig.printer.print_image(collage())
+    assert rig.wait() == [PrintDone()]
+    time.sleep(0.1)
+    rig.printer.check()
+    assert rig.wait(2)[1] == DeviceReady("printer")
+
+
+def test_silent_printer_at_check_is_retried(rig):
+    rig.helper.statuses = [Status("unknown"), Status("unknown"), Status("Idle")]
+    rig.printer.check()
+    assert rig.wait() == [DeviceReady("printer")]
+
+
+def test_helper_reports_silent_printer():
+    helper = Helper(lambda args: "state=unknown\ndetail=ERROR: Printer open failure\n")
+    status = helper.status()
+    assert status.present and not status.answered and status.detail.startswith("ERROR")

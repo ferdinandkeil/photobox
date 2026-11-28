@@ -43,6 +43,7 @@ from photobox.core.ports import EventSink, Printer
 log = logging.getLogger(__name__)
 
 QUEUE = "photobox"
+STATUS_ATTEMPTS = 5  # a printer on USB that does not answer is asked again before giving up
 HELPER = "/usr/local/sbin/photobox-printer-helper"
 # Borderless at 300 dpi without scaling by CUPS (sharpest result in the device test)
 PRINT_OPTIONS = {"PageSize": "Postcard", "StpBorderless": "True", "ppi": "300"}
@@ -103,13 +104,20 @@ def error_from_message(message: str) -> str:
 
 @dataclass(frozen=True)
 class Status:
-    state: str  # "Idle", "Feeding Paper", …, or "absent"
+    # "Idle", "Feeding Paper", …; "unknown" = on USB but no answer (seen while printing);
+    # "absent" = not on USB
+    state: str
     error: str | None = None
     media: str | None = None
+    detail: str | None = None
 
     @property
     def present(self) -> bool:
         return self.state != "absent"
+
+    @property
+    def answered(self) -> bool:
+        return self.state not in ("absent", "unknown")
 
     @property
     def idle(self) -> bool:
@@ -129,7 +137,7 @@ class Helper:
             key, _, value = line.partition("=")
             values[key.strip()] = value.strip()
         return Status(values.get("state", "absent"), values.get("error") or None,
-                      values.get("media") or None)
+                      values.get("media") or None, values.get("detail") or None)
 
     def reset(self) -> None:
         self._run(self._cmd + ["reset"])
@@ -204,9 +212,7 @@ class CupsPrinter(Printer):
         conn = self._cups.Connection()
         self._attach(conn)
         self._cancel_all(conn)  # never let a stale job print by surprise
-        status = self._helper.status()
-        if not status.present:
-            raise PrintFailed("printer.not_found", "printer does not answer")
+        status = self._answered_status()
         if status.error:
             # Errors pending in the firmware are cleared; whether the cause is really fixed
             # only shows with the next job (the printer reports most errors only then)
@@ -219,10 +225,8 @@ class CupsPrinter(Printer):
         self._report_deferred()
         conn = self._cups.Connection()
         self._attach(conn)
-        status = self._helper.status()
-        if not status.present:
-            raise PrintFailed("printer.not_found", "printer does not answer")
-        if status.present and not status.idle and not status.error:
+        status = self._answered_status()
+        if not status.idle and not status.error:
             # The firmware kept the data of the failed job and prints it now: no new job
             log.info("printer busy (%s): finishing the retained job instead of printing again",
                      status.state)
@@ -259,6 +263,18 @@ class CupsPrinter(Printer):
             self._deferred = exc
 
     # ---- helpers --------------------------------------------------------------------------
+
+    def _answered_status(self) -> Status:
+        """Status with an answer from the printer; retried while it is on USB but silent."""
+        for attempt in range(STATUS_ATTEMPTS):
+            status = self._helper.status()
+            if not status.present:
+                raise PrintFailed("printer.not_found", "printer not on USB")
+            if status.answered:
+                return status
+            log.info("printer did not answer (%s), retry %d", status.detail, attempt + 1)
+            time.sleep(self._poll)
+        raise PrintFailed("printer.unknown", f"printer does not answer: {status.detail}")
 
     def _attach(self, conn) -> None:
         uri = self._helper.detect()
@@ -310,9 +326,11 @@ class CupsPrinter(Printer):
             status = self._helper.status()
             if not status.present:
                 raise PrintFailed("printer.not_found", "printer disappeared while printing")
-            if status.error:
+            if not status.answered:
+                log.info("printer busy and silent (%s), waiting", status.detail)
+            elif status.error:
                 raise PrintFailed(error_from_message(status.error), f"while printing: {status.error}")
-            if status.idle:
+            elif status.idle:
                 return
             if time.monotonic() > deadline:
                 raise PrintFailed("printer.unknown", f"printer still '{status.state}'")
