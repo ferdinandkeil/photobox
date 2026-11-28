@@ -523,6 +523,11 @@ def arrow_like(d) -> bool:
             or (is_stroke(d, WHITE) and "f" not in d["type"]) or is_fill(d, (0.74, 0.74, 0.75)))
 
 
+def scene_power_cable(doc):
+    """Power adapter cable plugged into the printer (user guide p. 20, step 1)."""
+    return scene_split(doc, 20, (10, 58, 140, 132), arrow=arrow_like)
+
+
 def scene_power_on(doc):
     """Holding the power button until "Canon" appears (user guide p. 20, step 3)."""
     layers, meta = scene_split(
@@ -544,6 +549,7 @@ def scene_power_on(doc):
 
 
 SCENES = {
+    "power_cable": scene_power_cable,
     "power_on": scene_power_on,
     "paper_remove": scene_paper_remove,
     "paper_lids": scene_paper_lids,
