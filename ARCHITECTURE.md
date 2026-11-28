@@ -167,8 +167,17 @@ Skript erlaubt. Es nimmt ausschließlich feste Befehle an und gibt maschinenlesb
 | `reset` | Gutenprint-Backend `-R` (Fehler in der Drucker-Firmware löschen) |
 | `detect` | angeschlossenen CP1300 suchen (`lpinfo -v`), Adresse mit Seriennummer ausgeben |
 | `attach <adresse>` | Warteschlange auf diese Adresse setzen und freigeben |
+| `enable` | angehaltene Warteschlange freigeben |
 
-Die Software selbst nutzt für Aufträge und Statusabfragen pycups bzw. die CUPS-Befehle ohne Root.
+Die Software selbst nutzt für Aufträge und Statusabfragen pycups ohne Root. Das Drucker-Modul
+(`devices/real/printer.py`) läuft in einem eigenen Thread. Die Collage (quer) wird für die
+hochformatige Postkarte um 90° gedreht, Pixel 1:1.
+
+**Freigabe während des Drucks (Entscheidung):** Fehler zeigen sich zu Beginn des Drucks (Papiereinzug,
+ca. 13 s). Sobald CUPS den Auftrag vollständig an den Drucker übergeben hat (ca. 20 s), meldet das
+Modul „gedruckt“, und die Box ist für den nächsten Gast bereit. Der Drucker druckt im Hintergrund
+fertig (ca. 1 min); ein weiterer Druck wartet darauf. Ein Fehler in dieser Hintergrundphase
+unterbricht keinen Durchgang, sondern wird beim nächsten Druck oder bei der nächsten Prüfung gemeldet.
 
 **Druckertausch:** Die CUPS-Adresse enthält die Seriennummer. Beim Prüfen und wenn ein Drucker
 neu angeschlossen wird, ruft die Software `detect` und bei Bedarf `attach` auf. So lässt sich der
@@ -180,14 +189,19 @@ Drucker auch im Einsatz tauschen.
 2. Wartenden CUPS-Auftrag **verwerfen**, damit keine automatische Wiederholung entsteht.
 3. Fehlerzustand mit passender Anleitung. Der Nutzer behebt die Ursache und bestätigt am Knopf.
 4. `status` prüfen. Ist der Fehler noch da: zurück zu 3.
-5. Kurz beobachten, ob der Drucker **von selbst weiterdruckt** (Firmware hat die Daten behalten).
-   Falls ja: abwarten, fertig. Falls nein: `reset`, Warteschlange freigeben, Auftrag neu senden.
+5. Vor dem erneuten Druck den Druckerstatus abfragen: Ist der Drucker **nicht „Idle“**, druckt
+   er gerade die von der Firmware behaltenen Daten selbst. Dann abwarten und fertig, **kein neuer
+   Auftrag**. Meldet er noch einen Fehler: `reset`, erneut prüfen. Sonst Warteschlange freigeben
+   und Auftrag neu senden.
 
 Schritt 5 muss in der Drucker-Phase für jede Fehlerart am Gerät bestätigt werden.
 
 **Layout:** Gedruckt wird randlos mit 300 dpi ohne Skalierung durch CUPS (`ppi=300`). Die Collage
 wird in der nativen Größe mit Überdruck erzeugt (1872 × 1248 px quer) und hält einen
-Sicherheitsrand von mindestens 6 mm ein (gemessener Beschnitt: 3 bis 6 mm, ungleichmäßig).
+Rand von 2 mm rundum ein. Gemessener Beschnitt am CP1300: links 6 mm, rechts 4 mm, oben 4 mm,
+unten 3 mm. Der Rand ist bewusst kleiner als der kleinste Beschnitt (Entscheidung des Nutzers):
+Die Fotos laufen an jeder Kante über den Papierrand, sodass Streuung beim Einzug nie schmale
+weiße Streifen erzeugt. Dafür gehen je nach Kante 1 bis 4 mm Bild verloren.
 
 ## 8. Taster, Beleuchtung, Blitz
 

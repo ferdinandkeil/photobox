@@ -1,0 +1,66 @@
+#!/bin/bash
+# Photobox printer helper: the only commands that need root for the SELPHY CP1300.
+# Called by the photobox software via sudo (see system/sudoers/photobox).
+# Accepts a fixed set of commands; every argument is validated.
+#
+#   status          printer state via the Gutenprint backend (-s), key=value lines:
+#                   state=<text>, media=<code>, error=<text>
+#                   state=unknown (+ detail=…) if the printer is on USB but did not answer
+#                   (seen occasionally while it prints), state=absent if it is not on USB
+#   reset           clear an error in the printer firmware (backend -R)
+#   detect          print the CUPS device URI of the connected CP1300 (empty if none)
+#   attach <uri>    create/update the CUPS queue "photobox" for this URI and enable it
+#   enable          enable the queue after an error stopped it
+#
+# Status and reset need direct USB access; they must not run while CUPS prints a job.
+set -euo pipefail
+
+BACKEND_BIN=/usr/lib/cups/backend/gutenprint53+usb
+QUEUE=photobox
+MODEL=gutenprint.5.3://canon-cp1300/expert
+URI_RE='^gutenprint53\+usb://canon-cp1300/[A-Za-z0-9]+$'
+USB_ID=04a9:32db
+
+backend() {
+    BACKEND=canonselphyneo timeout 20 "$BACKEND_BIN" "$@" 2>&1 || true
+}
+
+case "${1:-}" in
+    status)
+        out=$(backend -s)
+        if grep -q '^INFO: Printer state:' <<<"$out"; then
+            sed -n -e 's/^INFO: Printer state: /state=/p' \
+                   -e 's/^INFO: Media type: /media=/p' \
+                   -e 's/^INFO: Printer error: /error=/p' <<<"$out"
+        elif lsusb -d "$USB_ID" >/dev/null 2>&1; then
+            echo "state=unknown"
+            echo "detail=$(grep -E '^(ERROR|WARNING)' <<<"$out" | tail -n 1 | tr -d '\n')"
+        else
+            echo "state=absent"
+        fi
+        ;;
+    reset)
+        backend -R >/dev/null
+        echo "ok"
+        ;;
+    detect)
+        lpinfo --include-schemes gutenprint53+usb -v 2>/dev/null \
+            | grep -oE 'gutenprint53\+usb://canon-cp1300/[A-Za-z0-9]+' | head -n 1 || true
+        ;;
+    attach)
+        uri="${2:-}"
+        [[ "$uri" =~ $URI_RE ]] || { echo "invalid uri" >&2; exit 2; }
+        lpadmin -p "$QUEUE" -E -v "$uri" -m "$MODEL" \
+            -o printer-error-policy=stop-printer -o PageSize=Postcard -o StpBorderless=True
+        cupsenable "$QUEUE"
+        echo "ok"
+        ;;
+    enable)
+        cupsenable "$QUEUE"
+        echo "ok"
+        ;;
+    *)
+        echo "usage: $0 status|reset|detect|attach <uri>|enable" >&2
+        exit 2
+        ;;
+esac

@@ -1,0 +1,3 @@
+# Photobox: the photobox user may run the printer helper as root, nothing else.
+# The helper validates its arguments. Installed to /etc/sudoers.d/photobox (mode 0440).
+pi ALL=(root) NOPASSWD: /usr/local/sbin/photobox-printer-helper

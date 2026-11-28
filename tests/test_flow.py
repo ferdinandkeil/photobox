@@ -401,3 +401,26 @@ def test_flash_levels_standby_preview_capture(rig):
     assert rig.panel.flash == 0.2  # next countdown
     rig.send(ButtonPressed(BTN_CANCEL))
     assert rig.state == State.READY and rig.panel.flash == 0.02
+
+
+def test_print_by_firmware_after_fix_ends_error_without_second_print(rig):
+    rig.all_ready()
+    rig.run_session()
+    rig.send(ButtonPressed(BTN_PRINT), DeviceFailed("printer", "printer.no_ink"))
+    rig.send(PrintDone())  # firmware printed the kept job after the cassette was replaced
+    assert rig.state == State.FIXED
+    rig.send(TimerExpired(TIMER_FIXED))
+    assert rig.state == State.READY
+    assert rig.printer.calls.count(("print", b"collage")) == 1
+
+
+def test_print_by_firmware_during_other_error_keeps_that_error(rig):
+    rig.all_ready()
+    rig.run_session()
+    rig.send(ButtonPressed(BTN_PRINT), DeviceFailed("printer", "printer.no_ink"))
+    rig.send(ButtonPressed(BTN_CONTINUE), DeviceFailed("camera", "camera.not_found"))
+    rig.send(PrintDone())
+    assert rig.state == State.ERROR
+    rig.confirm_fix()
+    assert rig.state == State.READY  # not printed again
+    assert rig.printer.calls.count(("print", b"collage")) == 1

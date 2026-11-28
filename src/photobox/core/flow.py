@@ -282,6 +282,14 @@ class Flow:
                 self._collage = None
                 self._enter_checking()
             return True
+        if isinstance(ev, PrintDone) and self._resume == Resume.PRINT:
+            # The printer firmware kept the failed job and printed it once the cause was
+            # removed (e.g. new ink cassette): the print is done, nothing to send again
+            self._resume = Resume.NONE
+            self._collage = None
+            if self._snap.error and self._snap.error.id.startswith("printer."):
+                self._enter_fixed()
+            return True
         if isinstance(ev, (DeviceFailed, DeviceReady, TimerExpired, CaptureDone, PrintDone,
                            AssemblyDone, AssemblyFailed, SaveDone)):
             return True  # late results are irrelevant; only the operator's confirmation counts

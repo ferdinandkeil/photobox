@@ -11,7 +11,11 @@ from PIL import Image, ImageOps
 
 # Native print size of the SELPHY CP1300 postcard incl. overscan, landscape, 300 dpi
 PRINT_SIZE = (1872, 1248)
-MARGIN = 72  # px, ~6 mm safety margin at 300 dpi
+# Margin at 300 dpi, set after a test print on the CP1300 (crop measured: left 6 mm, right 4 mm,
+# top 4 mm, bottom 3 mm). The margin is smaller than the smallest crop on purpose: the photos
+# always bleed over the paper edge, so feed tolerance never leaves thin white strips.
+MARGIN_X = 24  # px, 2 mm left and right
+MARGIN_Y = 24  # px, 2 mm top and bottom
 GAP = 24  # px between photos
 
 
@@ -22,16 +26,16 @@ def compose(images: list[bytes], size: tuple[int, int] = PRINT_SIZE) -> bytes:
     width, height = size
     canvas = Image.new("RGB", size, "white")
     cols, rows = (1, 1) if len(images) == 1 else (2, 2) if len(images) > 2 else (2, 1)
-    cell_w = (width - 2 * MARGIN - (cols - 1) * GAP) // cols
-    cell_h = (height - 2 * MARGIN - (rows - 1) * GAP) // rows
+    cell_w = (width - 2 * MARGIN_X - (cols - 1) * GAP) // cols
+    cell_h = (height - 2 * MARGIN_Y - (rows - 1) * GAP) // rows
     for i, data in enumerate(images[: cols * rows]):
         with Image.open(io.BytesIO(data)) as img:
             # Let the JPEG decoder downscale (1/2, 1/4, 1/8) to at least the cell size:
             # decoding a 10 MP photo at full size takes seconds on a Raspberry Pi 3
             img.draft("RGB", (cell_w, cell_h))
             tile = ImageOps.fit(img.convert("RGB"), (cell_w, cell_h), Image.LANCZOS)
-        x = MARGIN + (i % cols) * (cell_w + GAP)
-        y = MARGIN + (i // cols) * (cell_h + GAP)
+        x = MARGIN_X + (i % cols) * (cell_w + GAP)
+        y = MARGIN_Y + (i // cols) * (cell_h + GAP)
         canvas.paste(tile, (x, y))
     out = io.BytesIO()
     canvas.save(out, "JPEG", quality=92, dpi=(300, 300))
