@@ -398,6 +398,25 @@ Befunde und Entscheidungen während der Phase:
 - Offscreen-Testbilder auf dem PC zeigen bei Canvas-Zeichnungen gelegentlich Bildmüll; auf
   echten Bildschirmen (PC und Pi) nicht.
 
+### Abnahme Phase 6: Oberfläche (28.11.2026)
+
+Alle Geräte echt, Vollbild auf dem Monitor der Box (1280 × 1024).
+
+| Test | Ergebnis |
+| --- | --- |
+| Durchgang durch eine unbeteiligte Person ohne Erklärung | ok |
+| Zeiger der Knopfbeschriftungen über den Knöpfen (gemessen 11 / 24 / 77 / 90 % der Breite) | sitzen genau |
+| Stile auf der Box | Standard, Disco dunkel, Weihnachten angesehen; Stilwechsel über `photobox.toml` |
+| `photobox.toml` | Vorlage beim ersten Start auf den Stick geschrieben, Änderungen übernommen |
+| Abbrechen durch 2 s Halten | Box nach 1 s Countdown + 2 s Halten wieder bereit |
+| Fortschritt | Geräteprüfung 2,2 s; Collage 1,4 s, Speichern 4,1 s mit Collage im Bild |
+| Rückkehr vom Ergebnis | nach genau 30 s, „Fertig“-Pille füllt sich |
+
+Entscheidungen während der Phase (siehe `docs/ziele.md`): sechs helle Stile mit Dekoration nur
+auf dem Startbildschirm, optional dunkler Startbildschirm, neutrale Fehlerseite in jedem Stil,
+Stilwahl und Selbstreparatur der `photobox.toml`, echter Fortschritt statt geschätzter Zeit,
+Abbrechen durch Halten. Werkzeug `photobox-style-preview` zeigt die Oberfläche ohne Geräte.
+
 ### Live-Bild in der Oberfläche
 
 Kamera-Vorschau in einer QML-Oberfläche (Qt 5) im Vollbild, horizontal gespiegelt, darüber ein
