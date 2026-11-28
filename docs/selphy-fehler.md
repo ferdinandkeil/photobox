@@ -154,7 +154,7 @@ Byte 6 enthält das eingelegte Medium (`P` = Postkarte, `L`, `C`), Byte 7 die St
 - **Gutenprint auf der Photobox:** Raspbian 9 bringt vermutlich eine Gutenprint-Version ohne CP1300-Unterstützung mit. Das muss am Gerät geprüft werden.
 - **Root-Rechte:** `-s` und `-R` brauchen Zugriff auf das USB-Gerät. Für die Photobox ist eine saubere Lösung nötig,
   etwa eine udev-Regel für `04a9:32db` oder ein eng begrenzter sudo-Eintrag. Das ist noch nicht entschieden.
-- **Weitere Fehlerarten** sind noch nicht getestet. Für die Fälle aus `ZIELE.md` am Gerät prüfen,
+- **Weitere Fehlerarten** sind noch nicht getestet. Für die Fälle aus `ziele.md` am Gerät prüfen,
   welchen Code der CP1300 tatsächlich meldet und ob `-R` danach ebenfalls `Idle` ergibt:
   Papierkassette fehlt (`0x03`?), falsche Kassette (`0x04`/`0x05`?), keine oder leere Tintenkassette (`0x06`/`0x07`?), Papierstau (`0x0B`).
 - **Fehler `0x0A`** hält die Warteschlange nicht an, sondern bricht nur den Auftrag ab. Die Photobox muss diesen Fall eigens erkennen.

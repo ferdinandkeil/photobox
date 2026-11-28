@@ -151,7 +151,7 @@ Ohne laufenden Druckauftrag meldet der Drucker auf **beiden** Wegen keinen Fehle
 Verhalten nach dem Fehler:
 
 - **Gutenprint:** Auftrag bricht ab, CUPS hält die Warteschlange an. Weiter nur mit
-  Reset (`-R`, root), `cupsenable` und neuem Auftrag (siehe `SELPHY_RESET.md`).
+  Reset (`-R`, root), `cupsenable` und neuem Auftrag (siehe `selphy-fehler.md`).
   Die genaue Fehlerart steht nur im Code im Text, die Standardfelder sagen immer `media-empty`.
 - **IPP:** Der Auftrag wartet im Drucker. Nach dem Beheben (getestet: Papierkassette
   wieder eingesetzt) **druckt er von selbst weiter**. Abbrechen per IPP `Cancel-Job` funktioniert.

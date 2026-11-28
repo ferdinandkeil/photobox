@@ -2,7 +2,7 @@
 
 Maßgebliche Projektdokumente: `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md` (beide noch zu erstellen)
 
-Grundlagen aus der Vorbereitung: `ZIELE.md` (Ziele, Leitlinien, Entscheidungen), `PRAXISTEST.md` (Ergebnisse auf aktuellem Raspberry Pi OS), `SELPHY_RESET.md` (Druckerfehler und Reset über Gutenprint)
+Grundlagen aus der Vorbereitung: `docs/ziele.md` (Ziele, Leitlinien, Entscheidungen), `docs/praxistest.md` (Ergebnisse auf aktuellem Raspberry Pi OS), `docs/selphy-fehler.md` (Druckerfehler und Reset über Gutenprint)
 
 ## Grundregeln für die Zusammenarbeit
 
