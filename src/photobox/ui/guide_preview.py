@@ -19,8 +19,14 @@ from photobox.ui.guide_files import GUIDES_DIR, assets_dir, guide_names, guide_p
 QML_FILE = Path(__file__).parent / "qml" / "GuidePreview.qml"
 
 
+# Headings of guides that are not shown for an error
+TITLES = {"startup": "Photobox vorbereiten"}
+
+
 def title_for(name: str) -> str:
-    """Error title that shows this guide on the box (as a realistic heading)."""
+    """Heading that shows this guide on the box (as a realistic heading)."""
+    if name in TITLES:
+        return TITLES[name]
     for info in CATALOG.values():
         if info.guide == name:
             return info.title

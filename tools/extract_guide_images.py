@@ -592,9 +592,12 @@ BOX_GREY = (0.82, 0.83, 0.83)  # background box behind every picture: left out
 
 def _camera_paths(page, clip) -> list[dict]:
     """Paths of a picture without its grey box and the box's outline."""
-    width = pymupdf.Rect(clip).width
-    return [d for d in drawings_in(page, clip)
-            if not is_fill(d, BOX_GREY) and not (d["type"] == "s" and d["rect"].width > 0.9 * width)]
+    clip = pymupdf.Rect(clip)
+
+    def is_box(d):  # the box itself and its outline span (nearly) the whole picture
+        return d["rect"].width > 0.85 * clip.width and d["rect"].height > 0.75 * clip.height
+
+    return [d for d in drawings_in(page, clip) if not is_fill(d, BOX_GREY) and not is_box(d)]
 
 
 def _halos(paths, arrows) -> list[dict]:
