@@ -162,6 +162,20 @@ Die Software kann das nicht beeinflussen.
 **Folgerung:** Gutenprint bestätigt. Das Collage-Layout braucht einen Sicherheitsrand von
 mindestens 6 mm, der Beschnitt ist ungleichmäßig. Feinabstimmung in der Drucker-Phase.
 
+Fotodruck (gemeinfreies NASA-Porträt, Gutenprint randlos, 300 dpi): scharf, Namensschild lesbar,
+Farben gut.
+
+#### Druckertausch
+
+Der Drucker wurde gegen ein baugleiches Gerät getauscht. Die CUPS-Adresse enthält die
+Seriennummer (`gutenprint53+usb://canon-cp1300/<Seriennummer>`) und zeigte damit ins Leere.
+Eine Adresse ohne Seriennummer lehnt Gutenprint ab (`Invalid URI`). Mit der über `lpinfo -v`
+ermittelten neuen Adresse druckte das Ersatzgerät sofort.
+
+**Folgerung:** Die Box muss beim Start (und wenn ein Drucker neu angeschlossen wird) den
+angeschlossenen CP1300 erkennen und die Warteschlange auf dessen Adresse setzen. Ein Drucker
+muss sich auch im Einsatz tauschen lassen.
+
 Bei einem der Ausdrucke fehlte Cyan („Blau“). Welcher es war, ist nicht mehr
 feststellbar. Ein Kandidat ist eine fast leere Farbfolie. Beobachten, ob das wieder auftritt.
 
