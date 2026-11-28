@@ -103,6 +103,12 @@ class SimApp:
         self.flow.start()
 
     def close(self) -> None:
+        # Destroy the QML engine first so no QML binding outlives the objects it refers to
+        from PyQt5 import sip
+        if self.engine is not None:
+            self.window = None
+            sip.delete(self.engine)
+            self.engine = None
         self.camera.close()
         self.printer.close()
         self.panel.close()
