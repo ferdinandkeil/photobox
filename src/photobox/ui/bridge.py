@@ -1,0 +1,150 @@
+"""Bridge between the core and QML.
+
+Exposes the flow snapshot as Qt properties and forwards button presses. Images reach QML
+through image providers (`image://preview/…`, `image://collage/…`). QML only displays;
+it never decides.
+"""
+
+from __future__ import annotations
+
+import threading
+
+from PyQt5.QtCore import QObject, QSize, Qt, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt5.QtGui import QImage
+from PyQt5.QtQuick import QQuickImageProvider
+
+from photobox.core.errors import Action
+from photobox.core.events import ButtonPressed
+from photobox.core.flow import Flow, Snapshot
+from photobox.core.ports import PreviewSource
+
+
+class JpegProvider(QQuickImageProvider):
+    """Serves the most recent JPEG from a callable; decoding happens in Qt (C++)."""
+
+    def __init__(self, source):
+        super().__init__(QQuickImageProvider.Image)
+        self._source = source
+
+    def requestImage(self, _id, _requested_size: QSize):
+        data = self._source()
+        image = QImage.fromData(data, "JPG") if data else QImage()
+        if image.isNull():
+            image = QImage(16, 16, QImage.Format_RGB32)
+            image.fill(Qt.black)
+        return image, image.size()
+
+
+class Bridge(QObject):
+    changed = pyqtSignal()
+    previewChanged = pyqtSignal()
+    panelChanged = pyqtSignal()
+    _frameArrived = pyqtSignal()
+
+    def __init__(self, flow: Flow, preview: PreviewSource, panel=None, parent=None):
+        super().__init__(parent)
+        self._flow = flow
+        self._snap: Snapshot = flow.snapshot
+        self._preview_seq = 0
+        self._collage_seq = 0
+        self._panel = panel
+        self._frame_pending = threading.Event()
+        flow.subscribe(self._on_snapshot)
+        self._frameArrived.connect(self._on_frame, Qt.QueuedConnection)
+        preview.set_frame_listener(self._frame_from_thread)
+        if panel is not None and hasattr(panel, "subscribe"):
+            panel.subscribe(self.panelChanged.emit)
+
+    # ---- inputs ---------------------------------------------------------------------------
+
+    @pyqtSlot(int)
+    def pressButton(self, button: int) -> None:
+        self._flow.handle(ButtonPressed(button))
+
+    # ---- properties for QML ---------------------------------------------------------------
+
+    @pyqtProperty(str, notify=changed)
+    def state(self) -> str:
+        return self._snap.state.value
+
+    @pyqtProperty(int, notify=changed)
+    def countdown(self) -> int:
+        return self._snap.countdown
+
+    @pyqtProperty(int, notify=changed)
+    def shot(self) -> int:
+        return self._snap.shot
+
+    @pyqtProperty(int, notify=changed)
+    def shots(self) -> int:
+        return self._snap.shots
+
+    @pyqtProperty(str, notify=changed)
+    def errorTitle(self) -> str:
+        return self._snap.error.title if self._snap.error else ""
+
+    @pyqtProperty(str, notify=changed)
+    def errorText(self) -> str:
+        return self._snap.error.text if self._snap.error else ""
+
+    @pyqtProperty(str, notify=changed)
+    def errorGuide(self) -> str:
+        return self._snap.error.guide if self._snap.error else ""
+
+    @pyqtProperty(str, notify=changed)
+    def checkText(self) -> str:
+        return self._snap.error.check_text if self._snap.error else ""
+
+    @pyqtProperty(bool, notify=changed)
+    def notFixed(self) -> bool:
+        return self._snap.not_fixed
+
+    @pyqtProperty(bool, notify=changed)
+    def errorCanCancel(self) -> bool:
+        return bool(self._snap.error and Action.CANCEL in self._snap.error.actions)
+
+    @pyqtProperty("QVariantList", notify=changed)
+    def lights(self) -> list:
+        """Lit state of buttons 1–4 (index 0 = button 1, the red one)."""
+        return [b in self._snap.lights for b in (1, 2, 3, 4)]
+
+    @pyqtProperty("QVariantList", notify=changed)
+    def labels(self) -> list:
+        """On-screen labels of buttons 1–4 ("" = no function in this state)."""
+        return [self._snap.label(b) for b in (1, 2, 3, 4)]
+
+    @pyqtProperty(float, notify=panelChanged)
+    def flash(self) -> float:
+        return float(getattr(self._panel, "flash", 0.0))
+
+    @pyqtProperty(str, notify=previewChanged)
+    def previewUrl(self) -> str:
+        return f"image://preview/{self._preview_seq}"
+
+    @pyqtProperty(str, notify=changed)
+    def collageUrl(self) -> str:
+        return f"image://collage/{self._collage_seq}" if self._snap.collage else ""
+
+    # ---- image providers ------------------------------------------------------------------
+
+    def collage_bytes(self) -> bytes | None:
+        return self._snap.collage
+
+    # ---- internals ------------------------------------------------------------------------
+
+    def _on_snapshot(self, snap: Snapshot) -> None:
+        if snap.collage is not self._snap.collage:
+            self._collage_seq += 1
+        self._snap = snap
+        self.changed.emit()
+
+    def _frame_from_thread(self) -> None:
+        # Coalesce: at most one pending notification, so a slow UI never builds a backlog.
+        if not self._frame_pending.is_set():
+            self._frame_pending.set()
+            self._frameArrived.emit()
+
+    def _on_frame(self) -> None:
+        self._frame_pending.clear()
+        self._preview_seq += 1
+        self.previewChanged.emit()

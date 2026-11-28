@@ -22,7 +22,7 @@ Stand: Entwurf vom 28.11.2026. Grundlage: [`ARCHITECTURE.md`](ARCHITECTURE.md),
 | 3 | `phase-3-fotoablauf` | vollständiger Fotoablauf mit Tastern und Ablage auf dem Stick, **erste Box ohne Druck** |
 | 4 | `phase-4-drucker` | Druck mit Fehlererkennung und Druckertausch, **Funktionsumfang der alten Box erreicht** |
 | 5 | `phase-5-anleitungen` | Anleitungs-Bausteine, Vorschau-Programm, alle Anleitungen |
-| 6 | `phase-6-oberflaeche` | endgültige Bedienung: Startseite mit einem Knopf, Gestaltung, Knopfbelegung |
+| 6 | `phase-6-oberflaeche` | endgültige Bedienung: Startseite mit einem Knopf, Gestaltung |
 | 7 | `phase-7-system` | Installationsskript, Schreibschutz, Autostart, Dauertest, **Freigabe für den Einsatz** |
 | 8 | `phase-8-erweiterungen` | Kann-Wünsche: Hintergrund und Motiv in der Collage |
 
@@ -70,8 +70,7 @@ wird erkannt, eine abgezogene und wieder angesteckte Kamera wird wieder gefunden
   `storage.full`, `storage.missing`, `storage.readonly`
 - Stick-Erkennung, Protokolle zusätzlich auf dem Stick
 - Taster mit Entprellung, Beleuchtung je nach Zustand, Blitz (voll bei Aufnahme, gedimmt sonst)
-- Vorläufige Knopfbelegung: rot = Auslöser/bestätigen, übrige wie in der alten Box. Die endgültige
-  Belegung folgt in Phase 6
+- Knopfbelegung wie in Phase 1 festgelegt (rot = Auslöser, 2 = Drucken, 3 = Abbrechen, 4 = Weiter)
 
 **Abnahme am Gerät:** 20 Durchgänge mit Tastern, alle Bilder korrekt nummeriert auf dem Stick,
 Stick voll und Stick fehlt werden angezeigt, die Box startet ohne Inhalt auf dem Stick normal.
@@ -116,7 +115,9 @@ Die Box kann jetzt alles, was die alte konnte.
 
 **Ziel:** Die endgültige, narrensichere Bedienung.
 
-- **Zuerst:** Belegung der Knöpfe 2 bis 4 festlegen
+- **Zuerst:** Stilrichtung festlegen. Zwei bis drei Entwürfe derselben Ansichten (Bereit,
+  Countdown, Fehler, Ergebnis) zum Vergleich, danach alle Farben, Schriften und Formen zentral
+  in einer Stil-Datei (`Theme.qml`). Der Platzhalter-Stil aus Phase 1 gefällt noch nicht
 - Startseite mit kurzer Anleitung und einem Knopf, Countdown, Ergebnis- und Druckansicht
 - Einheitliche Gestaltung, große Schrift, Hinweise, welche Knöpfe gerade leuchten und was sie tun
 - Rückkehr in den Bereitschaftszustand nach Untätigkeit

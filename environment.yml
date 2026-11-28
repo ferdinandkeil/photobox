@@ -1,0 +1,14 @@
+# Conda environment for development and tests on the PC.
+# Versions follow the Raspberry Pi (Raspberry Pi OS 13: Python 3.13, Qt 5.15, Pillow 11).
+#   conda env create -f environment.yml
+#   conda activate photobox
+#   pip install -e .
+name: photobox
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pyqt=5.15
+  - pillow>=11
+  - pytest
+  - pip

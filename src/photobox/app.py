@@ -1,0 +1,153 @@
+"""Application entry point: wires devices, flow and user interface together."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import signal
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+from photobox import __version__
+from photobox.core.config import load_config
+from photobox.core.logs import LOG_DIRNAME, setup_logging
+
+log = logging.getLogger("photobox")
+
+QML_DIR = Path(__file__).parent / "ui" / "qml"
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="photobox", description="Photobox")
+    parser.add_argument("--sim", action="store_true",
+                        help="run with simulated devices (on a PC)")
+    parser.add_argument("--data", type=Path, default=Path("sim-data"),
+                        help="simulation data directory (stick and printer output), "
+                             "default: ./sim-data")
+    parser.add_argument("--fullscreen", action="store_true", help="fullscreen window")
+    parser.add_argument("--version", action="version", version=f"photobox {__version__}")
+    return parser.parse_args(argv)
+
+
+@dataclass(frozen=True)
+class SimTiming:
+    """Delays of the simulated devices in seconds (tests use faster values)."""
+
+    device: float = 0.4
+    print_seconds: float = 4.0
+    preview_fps: float = 15.0
+
+
+class SimApp:
+    """All components of a simulated photobox. Requires an existing QGuiApplication."""
+
+    def __init__(self, data_dir: Path, timing: SimTiming = SimTiming(), parent=None,
+                 with_logging: bool = True):
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtQml import QQmlApplicationEngine
+
+        from photobox.core.flow import Flow
+        from photobox.devices.sim.devices import SimCamera, SimPanel, SimPrinter, SimStorage
+        from photobox.devices.sim.faults import FaultSwitch
+        from photobox.ui.bridge import Bridge, JpegProvider
+        from photobox.ui.qt_adapters import EventPump, QtScheduler, ThreadAssembler
+        from photobox.ui.sim_control import SimControl
+
+        data_dir = data_dir.resolve()
+        stick_dir = data_dir / "stick"
+        stick_dir.mkdir(parents=True, exist_ok=True)  # simulated stick is inserted at start
+
+        self.pump = EventPump(parent)
+        self.faults = FaultSwitch()
+        self.storage = SimStorage(self.pump.post, self.faults, stick_dir, delay=timing.device)
+
+        config_dir = self.storage.config_dir()
+        if with_logging:
+            start_number, _ = setup_logging(config_dir / LOG_DIRNAME if config_dir else None)
+            log.info("photobox %s, start %04d, simulation, data in %s",
+                     __version__, start_number, data_dir)
+        loaded = load_config(config_dir)
+        for warning in loaded.warnings:
+            log.warning("config: %s", warning)
+        if loaded.source:
+            log.info("config loaded from %s", loaded.source)
+
+        self.camera = SimCamera(self.pump.post, self.faults, delay=timing.device,
+                                preview_fps=timing.preview_fps)
+        self.printer = SimPrinter(self.pump.post, self.faults, data_dir / "printer",
+                                  delay=timing.device, print_seconds=timing.print_seconds)
+        self.panel = SimPanel()
+        self.flow = Flow(loaded.config, self.camera, self.printer, self.storage, self.panel,
+                         QtScheduler(self.pump.post, parent), ThreadAssembler(self.pump.post))
+        self.pump.connect_handler(self.flow.handle)
+
+        # Parent the QML-facing objects so they outlive the QML engine during shutdown
+        self.bridge = Bridge(self.flow, self.camera, self.panel, parent)
+        self.sim_control = SimControl(self.faults, parent)
+
+        self.engine = QQmlApplicationEngine(parent)
+        self.engine.addImageProvider("preview", JpegProvider(self.camera.latest_frame))
+        self.engine.addImageProvider("collage", JpegProvider(self.bridge.collage_bytes))
+        ctx = self.engine.rootContext()
+        ctx.setContextProperty("bridge", self.bridge)
+        ctx.setContextProperty("simControl", self.sim_control)
+        self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
+        self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "SimControl.qml")))
+        if len(self.engine.rootObjects()) < 2:
+            raise RuntimeError("QML could not be loaded")
+        self.window = self.engine.rootObjects()[0]
+        self.window.setProperty("simulation", True)
+
+    def start(self) -> None:
+        self.flow.start()
+
+    def close(self) -> None:
+        # Destroy the QML engine first so no QML binding outlives the objects it refers to
+        from PyQt5 import sip
+        if self.engine is not None:
+            self.window = None
+            sip.delete(self.engine)
+            self.engine = None
+        self.camera.close()
+        self.printer.close()
+        self.panel.close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    if not args.sim:
+        print("Real devices are not implemented yet (phases 2–4). Use --sim.", file=sys.stderr)
+        return 2
+
+    # Qt imports only here so that the core stays importable without Qt
+    from PyQt5.QtCore import QTimer
+    from PyQt5.QtGui import QGuiApplication
+
+    app = QGuiApplication(sys.argv[:1])
+    app.setApplicationName("photobox")
+    try:
+        sim = SimApp(args.data, parent=app)
+    except RuntimeError as exc:
+        log.error("%s", exc)
+        return 1
+    if args.fullscreen:
+        sim.window.showFullScreen()
+
+    # Let Python handle SIGINT/SIGTERM while Qt's event loop runs
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: app.quit())
+    heartbeat = QTimer()
+    heartbeat.timeout.connect(lambda: None)
+    heartbeat.start(250)
+
+    sim.start()
+    try:
+        return app.exec_()
+    finally:
+        log.info("shutting down")
+        sim.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
