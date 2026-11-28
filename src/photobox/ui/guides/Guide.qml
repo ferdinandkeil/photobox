@@ -55,7 +55,8 @@ Item {
     Row {
         id: caption
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 24 }
-        height: Math.max(badge.height, texts.height)
+        // fixed: as high as the longest caption, so the picture never changes size
+        height: Math.max(badge.height, guide.captionHeight)
         spacing: 20
 
         Rectangle {
@@ -84,6 +85,41 @@ Item {
                 visible: text !== ""
                 wrapMode: Text.WordWrap
                 color: "#333"; font.pixelSize: 28
+            }
+        }
+    }
+
+    // Invisible copies of all captions to measure the highest one
+    readonly property real captionHeight: {
+        var h = 0
+        for (var i = 0; i < measure.count; ++i) {
+            var item = measure.itemAt(i)
+            if (item) h = Math.max(h, item.height)
+        }
+        return h
+    }
+    Item {
+        opacity: 0
+        width: texts.width
+        Repeater {
+            id: measure
+            model: guide.steps.length
+            Column {
+                width: parent.width
+                spacing: texts.spacing
+                Text {
+                    width: parent.width
+                    text: guide.steps[index].title
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 36; font.bold: true
+                }
+                Text {
+                    width: parent.width
+                    text: guide.steps[index].text
+                    visible: text !== ""
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 28
+                }
             }
         }
     }
