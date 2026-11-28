@@ -155,6 +155,19 @@ Ohne laufenden Druckauftrag meldet der Drucker auf **beiden** Wegen keinen Fehle
 | Papierkassette leer | `Paper Feed (02)`, CUPS: `media-empty` | `media-empty-error`, `media-needed` |
 | Drucker während des Drucks ausgeschaltet | nicht getestet | Gerät verschwindet sofort von USB, `ipp-usb` nicht erreichbar. Nach dem Einschalten wieder „idle“, **Auftrag verloren**, angefangenes Blatt wird ausgeworfen |
 
+**Beobachtung beim Schärfevergleich (Gutenprint, Code 03):** Papierkassette nicht richtig
+eingesetzt → `No Paper (03)`, Warteschlange angehalten, Auftrag wartet in CUPS. Sobald die
+Kassette richtig saß, hat der Drucker **den Auftrag von selbst gedruckt**, ohne Reset und ohne
+Freigabe. Die Firmware hatte die Daten also behalten. Nach Reset (`-R`) und `cupsenable` lief der
+wartende CUPS-Auftrag ein **zweites Mal** (Doppeldruck). Bei Code 02 (kein Papier) wurde laut
+`selphy-fehler.md` dagegen nicht selbst weitergedruckt. Das Verhalten hängt also von der
+Fehlerart (oder dem Zeitpunkt) ab.
+
+**Folgerung:** Nach einem Fehler darf die Software den wartenden Auftrag nicht blind
+fortsetzen. Möglicher Ablauf: Auftrag in CUPS verwerfen, Nutzer zur Behebung führen, danach
+den Druckerstatus beobachten. Druckt der Drucker selbst weiter, ist nichts zu tun. Bleibt er
+„Idle“, wird neu gesendet. Für jede Fehlerart in der Drucker-Phase prüfen.
+
 Verhalten nach dem Fehler:
 
 - **Gutenprint:** Auftrag bricht ab, CUPS hält die Warteschlange an. Weiter nur mit
