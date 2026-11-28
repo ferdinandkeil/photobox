@@ -300,6 +300,21 @@ Qt 6 Multimedia nur den FFmpeg-Unterbau, keinen GStreamer-Unterbau.
   (OpenGL ES 3.1) würde Qt 6 vermutlich ermöglichen, das ist nicht getestet.
 - Der Mauszeiger ist auf dem Bildschirm sichtbar. Er muss in der Box ausgeblendet werden.
 
+### Abnahme Phase 2: Kamera-Modul (28.11.2026)
+
+Echtes Kamera-Modul (`devices/real/camera.py`) in der Photobox, übrige Geräte simuliert
+(`photobox --sim --real camera`), Bedienung über die Tastatur an der Box.
+
+| Test | Ergebnis |
+| --- | --- |
+| Dauertest 50 Aufnahmen hintereinander | 50/50 ohne Fehler, je 1,6–2,0 s |
+| Live-Vorschau im Modul | ca. 22 Bilder/s, nach Einschalten der Vorschau ca. 1,3 s Anlaufzeit |
+| Durchgang mit 4 Fotos über die Oberfläche | flüssig, scharf; Collage-Zusammensetzen auf dem Pi **5 s** (in Phase 3 beschleunigen) |
+| Objektivdeckel | erkannt vor der Aufnahme und bei „Behebung prüfen“ (Helligkeit 1,3 / Kontrast 1,1 gegen ca. 70 / 55 ohne Deckel). Mit Deckel: „Noch nicht behoben“, ohne: „Behoben“, Durchgang läuft weiter |
+| Kamera im Zustand „Bereit“ ausgeschaltet | sofort erkannt (Live-Vorschau bricht ab, Code -52), „Kamera nicht gefunden“; nach Einschalten und „Erledigt“ neu verbunden |
+| Software hart beendet (`kill -9`) während der Live-Vorschau | Kamera hängt (Zeitüberschreitung -10 beim Verbinden), Anzeige „Kamera reagiert nicht“. Nach Aus-/Einschalten der Kamera und „Erledigt“ wieder verbunden |
+| Software regulär beendet und neu gestartet | Kamera sofort wieder verbunden (sauberes Beenden wirkt) |
+
 ### Live-Bild in der Oberfläche
 
 Kamera-Vorschau in einer QML-Oberfläche (Qt 5) im Vollbild, horizontal gespiegelt, darüber ein
