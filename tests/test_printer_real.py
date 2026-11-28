@@ -286,3 +286,11 @@ def test_no_watching_after_successful_print():
         assert rig.events == [PrintDone()]
     finally:
         rig.printer.close()
+
+
+def test_printer_switched_off_while_printing_is_not_found(rig):
+    rig.cups.printer_states = [{"printer-state": 5, "printer-state-message":
+                                "Failure to send data to printer (libusb error -1)"}]
+    rig.helper.statuses = [Status("Idle"), Status("absent")]
+    rig.printer.print_image(collage())
+    assert rig.wait()[0].error_id == "printer.not_found"

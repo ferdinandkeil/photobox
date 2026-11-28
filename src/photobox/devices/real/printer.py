@@ -283,8 +283,12 @@ class CupsPrinter(Printer):
             log.info("print job %d submitted", job)
             try:
                 self._follow_job(conn, job)
-            except PrintFailed:
+            except PrintFailed as exc:
                 self._aborted_job = True
+                if exc.error_id == "printer.unknown" and not self._helper.status().present:
+                    # Seen on the device: switched off while printing, CUPS only reports
+                    # a USB transfer failure
+                    raise PrintFailed("printer.not_found", f"printer gone: {exc}") from exc
                 raise
         finally:
             path.unlink(missing_ok=True)
