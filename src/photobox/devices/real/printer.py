@@ -14,6 +14,11 @@ docs/selphy-fehler.md) that shape this module:
 - The CUPS URI contains the serial number. The connected printer is detected on every check
   so that a printer can be swapped during an event.
 - `status` must not run while a CUPS job uses the USB device.
+- Errors show up at the start of a job (paper feed, ~13 s). The box therefore reports the print
+  as done once CUPS has handed the job over to the printer (~20 s) and lets the next guest
+  start; the printer finishes in the background (~1 min). A later print waits for it. An error
+  during that background phase is kept and reported at the next print or check, so it never
+  interrupts a running session.
 """
 
 from __future__ import annotations
@@ -160,6 +165,7 @@ class CupsPrinter(Printer):
         self._retained_timeout = retained_timeout
         self._spool = spool_dir or Path(tempfile.gettempdir())
         self._jobs: queue.Queue = queue.Queue()
+        self._deferred: PrintFailed | None = None  # error of a print finishing in the background
         self._thread = threading.Thread(target=self._work, name="printer", daemon=True)
         self._thread.start()
 
@@ -188,7 +194,13 @@ class CupsPrinter(Printer):
                 log.exception("printer job failed")
                 self._sink(DeviceFailed("printer", "printer.unknown", f"unexpected: {exc}"))
 
+    def _report_deferred(self) -> None:
+        if self._deferred is not None:
+            error, self._deferred = self._deferred, None
+            raise error
+
     def _do_check(self) -> None:
+        self._report_deferred()
         conn = self._cups.Connection()
         self._attach(conn)
         self._cancel_all(conn)  # never let a stale job print by surprise
@@ -204,6 +216,7 @@ class CupsPrinter(Printer):
         self._sink(DeviceReady("printer"))
 
     def _do_print(self, image: bytes) -> None:
+        self._report_deferred()
         conn = self._cups.Connection()
         self._attach(conn)
         status = self._helper.status()
@@ -213,8 +226,8 @@ class CupsPrinter(Printer):
             # The firmware kept the data of the failed job and prints it now: no new job
             log.info("printer busy (%s): finishing the retained job instead of printing again",
                      status.state)
-            self._wait_until_idle(self._retained_timeout)
-            self._sink(PrintDone())
+            self._sink(PrintDone())  # it is printing already: release the box like a new job
+            self._finish_in_background("retained job", self._retained_timeout)
             return
         if status.error:
             self._helper.reset()
@@ -230,10 +243,20 @@ class CupsPrinter(Printer):
             self._follow_job(conn, job)
         finally:
             path.unlink(missing_ok=True)
-        # CUPS is done once the data is sent; the printer needs about a minute more
-        self._wait_until_idle(self._finish_timeout)
-        log.info("print job %d finished", job)
+        # Handed over without error: the next guest may start. The printer needs about a minute
+        # more; this worker waits for it, so a following print starts only afterwards.
+        log.info("print job %d handed over to the printer", job)
         self._sink(PrintDone())
+        self._finish_in_background(f"print job {job}", self._finish_timeout)
+
+    def _finish_in_background(self, what: str, timeout: float) -> None:
+        """Wait until the paper is out; keep a late error for the next print or check."""
+        try:
+            self._wait_until_idle(timeout)
+            log.info("%s finished", what)
+        except PrintFailed as exc:
+            log.error("%s failed while finishing: %s (%s), reported later", what, exc.error_id, exc)
+            self._deferred = exc
 
     # ---- helpers --------------------------------------------------------------------------
 

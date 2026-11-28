@@ -171,9 +171,13 @@ Skript erlaubt. Es nimmt ausschließlich feste Befehle an und gibt maschinenlesb
 
 Die Software selbst nutzt für Aufträge und Statusabfragen pycups ohne Root. Das Drucker-Modul
 (`devices/real/printer.py`) läuft in einem eigenen Thread. Die Collage (quer) wird für die
-hochformatige Postkarte um 90° gedreht, Pixel 1:1. „Gedruckt“ meldet das Modul erst, wenn der
-Drucker wieder „Idle“ meldet, also das Papier draußen ist (CUPS ist schon nach ca. 20 s fertig,
-der Drucker braucht ca. 1 min).
+hochformatige Postkarte um 90° gedreht, Pixel 1:1.
+
+**Freigabe während des Drucks (Entscheidung):** Fehler zeigen sich zu Beginn des Drucks (Papiereinzug,
+ca. 13 s). Sobald CUPS den Auftrag vollständig an den Drucker übergeben hat (ca. 20 s), meldet das
+Modul „gedruckt“, und die Box ist für den nächsten Gast bereit. Der Drucker druckt im Hintergrund
+fertig (ca. 1 min); ein weiterer Druck wartet darauf. Ein Fehler in dieser Hintergrundphase
+unterbricht keinen Durchgang, sondern wird beim nächsten Druck oder bei der nächsten Prüfung gemeldet.
 
 **Druckertausch:** Die CUPS-Adresse enthält die Seriennummer. Beim Prüfen und wenn ein Drucker
 neu angeschlossen wird, ruft die Software `detect` und bei Bedarf `attach` auf. So lässt sich der

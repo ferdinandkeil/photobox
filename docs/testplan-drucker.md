@@ -29,8 +29,14 @@ Benötigt: Papier, eine volle und möglichst eine leere Tintenkassette, ggf. Pap
 | Drucker vor dem Druck ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | |
 | „Erledigt“ ohne Behebung | „Noch nicht behoben“ | | |
 
-Zu klären je Fall: Hält die Firmware den Auftrag und druckt nach der Behebung selbst weiter?
-Erkennt das Modul das (Zustand nicht „Idle“) und druckt nicht doppelt?
+Zu klären je Fall:
+- Tritt der Fehler auf, **bevor CUPS den Auftrag vollständig übergeben hat** (ca. 20 s)? Darauf beruht
+  die Entscheidung, die Box danach für den nächsten Gast freizugeben.
+- Hält die Firmware den Auftrag und druckt nach der Behebung selbst weiter? Erkennt das Modul das
+  (Zustand nicht „Idle“) und druckt nicht doppelt?
+
+Außerdem: Zwei Durchgänge direkt hintereinander mit Druck. Der zweite Druck muss warten, bis der
+erste fertig ist, und darf nicht verloren gehen.
 
 ## 3. Druckertausch
 

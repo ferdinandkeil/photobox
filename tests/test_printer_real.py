@@ -148,7 +148,7 @@ def test_check_cancels_stale_jobs(rig):
     assert rig.cups.cancelled == [7]
 
 
-def test_print_rotates_and_waits_until_paper_is_out(rig):
+def test_print_done_after_handover_and_next_print_waits(rig):
     rig.helper.statuses = [Status("Idle"), Status("Printing Cyan"), Status("Idle")]
     rig.printer.print_image(collage())
     assert rig.wait() == [PrintDone()]
@@ -196,10 +196,23 @@ def test_job_aborted_by_media_mismatch(rig):
     assert rig.wait()[0].error_id == "printer.wrong_media"
 
 
-def test_printer_switched_off_while_printing(rig):
-    rig.helper.statuses = [Status("Idle"), Status("absent")]
+def test_error_after_handover_is_reported_with_next_print(rig):
+    # paper jam while finishing in the background: no event then, reported at the next print
+    rig.helper.statuses = [Status("Idle"), Status("Printing Cyan", "Paper jam"), Status("Idle")]
     rig.printer.print_image(collage())
-    assert rig.wait()[0].error_id == "printer.not_found"
+    assert rig.wait() == [PrintDone()]
+    time.sleep(0.1)
+    assert len(rig.events) == 1
+    rig.printer.print_image(collage())
+    assert rig.wait(2)[1].error_id == "printer.paper_jam"
+
+
+def test_printer_switched_off_after_handover_reported_at_next_check(rig):
+    rig.helper.statuses = [Status("Idle"), Status("absent"), Status("Idle")]
+    rig.printer.print_image(collage())
+    rig.wait()
+    rig.printer.check()
+    assert rig.wait(2)[1].error_id == "printer.not_found"
 
 
 def test_job_timeout(rig):
