@@ -15,12 +15,13 @@ dependencies = []
 
 [project.scripts]
 photobox = "photobox.app:main"
+photobox-guide-preview = "photobox.ui.guide_preview:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-photobox = ["ui/qml/*.qml"]
+photobox = ["ui/qml/*.qml", "ui/guides/*.qml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
