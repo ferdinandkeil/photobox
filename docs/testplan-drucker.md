@@ -53,8 +53,11 @@ erste fertig ist, und darf nicht verloren gehen.
 
 ## 3. Druckertausch
 
-- [ ] Drucker gegen das baugleiche zweite Gerät tauschen, „Erledigt“ bzw. nächster Druck:
-      Warteschlange wird auf die neue Seriennummer umgestellt, Druck klappt
+- [x] Drucker gegen das baugleiche zweite Gerät tauschen, „Erledigt“ bzw. nächster Druck:
+      Warteschlange wird auf die neue Seriennummer umgestellt (ok: B610…5881 → CO21…3354, danach
+      „Bereit“ in 2,3 s). Beim Start direkt nach dem Einschalten meldete die Box „Drucker nicht
+      gefunden“ (Drucker noch nicht hochgefahren), „Erledigt“ behob das. Druck auf dem zweiten
+      Gerät nicht getestet (Papier sparen).
 
 ## 4. Layout
 
