@@ -9,10 +9,11 @@ Guide {
         text: "Den Stick aus dem mittleren USB-Block am Raspberry Pi ziehen."
         duration: 4
         Sketch {
-            aspect: 1.1
+            aspect: 0.625  // width : height before turning, square board + room
             turn: -90
-            Item {  // room above the board for the stick pulled out
-                anchors { fill: parent; topMargin: parent.height * 0.4 }
+            Item {  // square, at the bottom: above it is room for the stick pulled out
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: width
                 UsbStick {
                     offset: {
                         var p = Math.max(0, Math.min(1, (remove.time - 500) / 1500))
@@ -21,7 +22,7 @@ Guide {
                 }
                 PiBoard {}
             }
-            BlockArrow { fromX: 0.485; fromY: 0.21; toX: 0.485; toY: 0.02; from: 300; to: 3000 }
+            BlockArrow { fromX: 0.485; fromY: 0.19; toX: 0.485; toY: 0.02; from: 300; to: 3000 }
         }
     }
     Step {
@@ -29,9 +30,13 @@ Guide {
         text: "Am Computer den Ordner DCIM vom Stick kopieren und danach auf dem Stick löschen."
         duration: 5
         Sketch {
-            aspect: 1.1
+            aspect: 0.625  // width : height before turning, square board + room
             turn: -90
-            UsbStick { centerX: 0.5; tipY: 0.75 }
+            Item {
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                height: width
+                UsbStick { centerX: 0.5; tipY: 0.62 }
+            }
         }
     }
     Step {
@@ -40,10 +45,11 @@ Guide {
         text: "In denselben Anschluss stecken, im mittleren USB-Block unter dem Netzwerkanschluss."
         duration: 4.5
         Sketch {
-            aspect: 1.1
+            aspect: 0.625  // width : height before turning, square board + room
             turn: -90
-            Item {  // room above the board for the stick pulled out
-                anchors { fill: parent; topMargin: parent.height * 0.4 }
+            Item {  // square, at the bottom: above it is room for the stick pulled out
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: width
                 UsbStick {
                     offset: {
                         var p = Math.max(0, Math.min(1, (insert.time - 500) / 1500))
@@ -53,7 +59,7 @@ Guide {
                 }
                 PiBoard {}
             }
-            BlockArrow { fromX: 0.485; fromY: 0.02; toX: 0.485; toY: 0.21; from: 300; to: 3000 }
+            BlockArrow { fromX: 0.485; fromY: 0.02; toX: 0.485; toY: 0.19; from: 300; to: 3000 }
         }
     }
 }
