@@ -30,6 +30,18 @@ class Camera(ABC):
         """Close the connection cleanly (call in error cases too)."""
 
 
+class PreviewSource(ABC):
+    """Live preview for the user interface (not used by the flow)."""
+
+    @abstractmethod
+    def latest_frame(self) -> bytes | None:
+        """Most recent preview frame as JPEG, or None."""
+
+    @abstractmethod
+    def set_frame_listener(self, listener: Callable[[], None] | None) -> None:
+        """Called (from any thread) whenever a new frame is available."""
+
+
 class Printer(ABC):
     @abstractmethod
     def check(self) -> None:
