@@ -33,7 +33,7 @@ Im Ausgabefach: 3 Fotodrucke aus den Durchgängen und 1 Testmuster.
 | Fall | Erwarteter Code / Fehler | Behebung | Ergebnis |
 | --- | --- | --- | --- |
 | Papierkassette leer | 02 → „Kein Papier“ | Papier nachlegen | |
-| Papierkassette nicht eingesetzt | 03 → „Papierkassette fehlt“ | Kassette einsetzen; **druckt der Drucker von selbst weiter?** | Code 03 nach 6 s (vor der Freigabe). Weiterdrucken noch offen: beim ersten Versuch kam danach Tinte leer |
+| Papierkassette nicht eingesetzt | 03 → „Papierkassette fehlt“ | Kassette einsetzen; **druckt der Drucker von selbst weiter?** | Code 03 nach 6 s (vor der Freigabe). **Drucker druckt nach dem Einsetzen selbst weiter**; Box erkennt das, meldet von selbst „Behoben“, kein Doppeldruck |
 | Papierkassette nicht ganz eingeschoben | 03? | einschieben | |
 | Tintenkassette fehlt | 07 → „Tintenkassette fehlt oder ist leer“ | einsetzen (bei eingeschaltetem Drucker) | |
 | Tintenkassette leer | 06 → „Tintenkassette fehlt oder ist leer“ | tauschen (bei eingeschaltetem Drucker) | Code 06 nach 12 s (vor der Freigabe). **Drucker druckt nach dem Tausch sofort selbst**; Box hätte bei „Erledigt“ doppelt gedruckt → korrigiert: Modul beobachtet den Drucker, Box meldet von selbst „Behoben“ |
