@@ -26,3 +26,6 @@ htmlcov/
 *~
 .vscode/
 .idea/
+
+# Simulation data (stick, printer output)
+/sim-data/
