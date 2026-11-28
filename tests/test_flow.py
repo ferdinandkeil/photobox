@@ -3,7 +3,7 @@ import pytest
 from photobox.core.config import Config, FlowConfig
 from photobox.core.errors import CATALOG, UNKNOWN_ID, lookup
 from photobox.core.events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone,
-                                  DeviceFailed, DeviceReady, PrintDone, TimerExpired)
+                                  DeviceFailed, DeviceReady, PrintDone, SaveDone, TimerExpired)
 from photobox.core.flow import (BTN_CANCEL, BTN_CONTINUE, BTN_PRINT, BTN_TRIGGER, TIMER_FIXED,
                                 TIMER_RESULT, TIMER_TICK, Flow, State)
 
@@ -55,6 +55,8 @@ class Rig:
             self.send(CaptureDone(i, f"img{i}".encode()))
         assert self.state == State.ASSEMBLING
         self.send(AssemblyDone(b"collage"))
+        assert self.state == State.SAVING
+        self.send(SaveDone(1))
 
 
 @pytest.fixture
@@ -358,3 +360,30 @@ def test_successful_step_clears_not_fixed_tracking(rig):
     rig.tick_until_capture()
     rig.send(DeviceFailed("camera", "camera.capture_failed"))
     assert not rig.flow.snapshot.not_fixed
+
+
+def test_session_is_saved_before_result(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(4):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, f"img{i}".encode()))
+    rig.send(AssemblyDone(b"collage"))
+    assert rig.state == State.SAVING
+    assert ("save", 4, b"collage") in rig.storage.calls
+
+
+def test_save_failure_retries_saving_after_fix(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(4):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, b"x"))
+    rig.send(AssemblyDone(b"collage"), DeviceFailed("storage", "storage.full"))
+    assert rig.flow.snapshot.error.id == "storage.full"
+    rig.confirm_fix()
+    assert rig.state == State.SAVING
+    assert rig.storage.calls.count(("save", 4, b"collage")) == 2
+    rig.send(SaveDone(1))
+    assert rig.state == State.RESULT
+    assert rig.flow.snapshot.collage == b"collage"

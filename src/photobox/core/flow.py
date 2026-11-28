@@ -18,7 +18,7 @@ from enum import Enum
 from .config import Config
 from .errors import UNKNOWN_ID, Action, ErrorInfo, lookup
 from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone, DeviceFailed,
-                     DeviceReady, Event, PrintDone, TimerExpired)
+                     DeviceReady, Event, PrintDone, SaveDone, TimerExpired)
 from .ports import Assembler, Camera, Panel, Printer, Scheduler, Storage
 
 log = logging.getLogger(__name__)
@@ -50,6 +50,7 @@ class Resume(Enum):
     NONE = "none"  # back to ready
     SESSION = "session"  # next photo of the running session
     ASSEMBLY = "assembly"
+    SAVE = "save"
     RESULT = "result"
     PRINT = "print"
 
@@ -58,6 +59,7 @@ _RESUME_FROM = {
     "countdown": Resume.SESSION,
     "capturing": Resume.SESSION,
     "assembling": Resume.ASSEMBLY,
+    "saving": Resume.SAVE,
     "result": Resume.RESULT,
     "printing": Resume.PRINT,
 }
@@ -69,6 +71,7 @@ class State(Enum):
     COUNTDOWN = "countdown"
     CAPTURING = "capturing"
     ASSEMBLING = "assembling"
+    SAVING = "saving"
     RESULT = "result"
     PRINTING = "printing"
     ERROR = "error"
@@ -222,10 +225,20 @@ class Flow:
     def _on_assembling(self, ev: Event) -> bool:
         if isinstance(ev, AssemblyDone):
             self._fixing = None
-            self._enter_result(ev.image)
+            self._collage = ev.image
+            self._enter_saving()
             return True
         if isinstance(ev, AssemblyFailed):
             self._enter_error(lookup("photo.assembly_failed"), ev.detail)
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True
+        return self._device_failure(ev)
+
+    def _on_saving(self, ev: Event) -> bool:
+        if isinstance(ev, SaveDone):
+            self._fixing = None
+            self._enter_result(self._collage)
             return True
         if isinstance(ev, ButtonPressed):
             return True
@@ -270,7 +283,7 @@ class Flow:
                 self._enter_checking()
             return True
         if isinstance(ev, (DeviceFailed, DeviceReady, TimerExpired, CaptureDone, PrintDone,
-                           AssemblyDone, AssemblyFailed)):
+                           AssemblyDone, AssemblyFailed, SaveDone)):
             return True  # late results are irrelevant; only the operator's confirmation counts
         return False
 
@@ -358,6 +371,10 @@ class Flow:
         self._set(State.ASSEMBLING, shot=len(self._images), labels=())
         self._assembler.assemble(list(self._images))
 
+    def _enter_saving(self) -> None:
+        self._set(State.SAVING, labels=())
+        self._storage.save(list(self._images), self._collage)
+
     def _enter_result(self, collage: bytes) -> None:
         self._collage = collage
         labels = [(BTN_CONTINUE, LABEL_DONE)]
@@ -397,6 +414,8 @@ class Flow:
             self._enter_countdown(self._cfg.countdown_first if first else self._cfg.countdown_next)
         elif resume == Resume.ASSEMBLY:
             self._enter_assembling()
+        elif resume == Resume.SAVE and self._collage is not None:
+            self._enter_saving()
         elif resume in (Resume.RESULT, Resume.PRINT) and self._collage is not None:
             if resume == Resume.PRINT:
                 self._enter_printing()

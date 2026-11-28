@@ -72,6 +72,8 @@ def test_full_session_with_printer_error(qapp, tmp_path):
 
         wait_for(sim, lambda: state(sim) == "result", timeout=30)
         shot(sim, out, "3-result")
+        saved = sorted(p.name for p in (stick / "DCIM" / "100PHOTO").iterdir())
+        assert saved == [f"PBOX000{i}.JPG" for i in range(1, 6)]
 
         # Printer runs out of paper: error, fix, retry prints the same collage
         sim.faults.set("printer.no_paper", True)

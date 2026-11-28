@@ -38,6 +38,7 @@ Window {
                 case "countdown": return countdownView
                 case "capturing": return capturingView
                 case "assembling": return assemblingView
+                case "saving": return assemblingView
                 case "result": return resultView
                 case "printing": return printingView
                 case "error": return errorView
