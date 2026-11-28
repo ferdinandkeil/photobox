@@ -26,6 +26,9 @@ def compose(images: list[bytes], size: tuple[int, int] = PRINT_SIZE) -> bytes:
     cell_h = (height - 2 * MARGIN - (rows - 1) * GAP) // rows
     for i, data in enumerate(images[: cols * rows]):
         with Image.open(io.BytesIO(data)) as img:
+            # Let the JPEG decoder downscale (1/2, 1/4, 1/8) to at least the cell size:
+            # decoding a 10 MP photo at full size takes seconds on a Raspberry Pi 3
+            img.draft("RGB", (cell_w, cell_h))
             tile = ImageOps.fit(img.convert("RGB"), (cell_w, cell_h), Image.LANCZOS)
         x = MARGIN + (i % cols) * (cell_w + GAP)
         y = MARGIN + (i // cols) * (cell_h + GAP)
