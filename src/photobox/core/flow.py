@@ -105,6 +105,7 @@ class Flow:
     def __init__(self, config: Config, camera: Camera, printer: Printer, storage: Storage,
                  panel: Panel, scheduler: Scheduler, assembler: Assembler):
         self._cfg = config.flow
+        self._flash = config.flash
         self._camera = camera
         self._printer = printer
         self._storage = storage
@@ -212,7 +213,6 @@ class Flow:
         if isinstance(ev, CaptureDone) and ev.index == len(self._images):
             self._fixing = None  # a successful step: earlier fixes are confirmed
             self._images.append(ev.image)
-            self._panel.set_flash(0.0)
             if len(self._images) < self._cfg.shots:
                 self._enter_countdown(self._cfg.countdown_next)
             else:
@@ -332,7 +332,6 @@ class Flow:
     def _enter_checking(self) -> None:
         self._pending = set(DEVICES)
         self._set(State.CHECKING, labels=())
-        self._panel.set_flash(0.0)
         self._storage.check()
         self._camera.check()
         self._printer.check()
@@ -359,12 +358,10 @@ class Flow:
     def _enter_countdown(self, seconds: int) -> None:
         self._set(State.COUNTDOWN, countdown=seconds, shot=len(self._images),
                   labels=((BTN_CANCEL, LABEL_CANCEL),))
-        self._panel.set_flash(0.2)
         self._scheduler.start(TIMER_TICK, 1.0, repeat=True)
 
     def _enter_capturing(self) -> None:
         self._set(State.CAPTURING, countdown=0, labels=())
-        self._panel.set_flash(1.0)
         self._camera.capture(len(self._images))
 
     def _enter_assembling(self) -> None:
@@ -395,7 +392,6 @@ class Flow:
         self._scheduler.cancel(TIMER_TICK)
         self._scheduler.cancel(TIMER_RESULT)
         self._scheduler.cancel(TIMER_FIXED)
-        self._panel.set_flash(0.0)
         labels = []
         if Action.CANCEL in info.actions:
             labels.append((BTN_CANCEL, LABEL_CANCEL))
@@ -439,6 +435,9 @@ class Flow:
         if old != state:
             log.info("state %s -> %s", old.value, state.value)
         self._panel.set_lights(self._snap.lights)
+        # Light level depends only on the state
+        self._panel.set_flash({State.CAPTURING: self._flash.capture,
+                               State.COUNTDOWN: self._flash.preview}.get(state, self._flash.idle))
         self._notify()
 
     def _update(self, **changes) -> None:

@@ -203,8 +203,12 @@ Sicherheitsrand von mindestens 6 mm ein (gemessener Beschnitt: 3 bis 6 mm, ungle
   Die Beschriftungen erscheinen in einer Leiste am unteren Bildschirmrand direkt über den Knöpfen
   (die Knöpfe sitzen unter dem Monitor). **Genau die beschrifteten Knöpfe leuchten**, Licht und
   Beschriftung können also nicht auseinanderlaufen.
-- Der Blitz-Pin wird **schon beim Booten** auf „low“ gelegt (`gpio=18=op,dl` in `config.txt`),
-  nicht erst durch die Software. Ein schwebender Pin hatte den Blitz im Test eingeschaltet.
+- Der Blitz wird über die **Hardware-PWM** des Pi gedimmt (`dtoverlay=pwm,pin=18,func=2` in
+  `config.txt`, Ansteuerung über `/sys/class/pwm`). Software-PWM flackerte unter Last sichtbar.
+  Mit dem Overlay liegt GPIO 18 schon beim Booten als PWM-Ausgang auf „low“ (ein schwebender
+  Pin hatte den Blitz im Test eingeschaltet).
+- Helligkeit je Zustand (konfigurierbar unter `[flash]`): Bereitschaft 5 %, Live-Vorschau
+  (Countdown) 20 %, Aufnahme 100 %.
 - Entprellung in der Software (die Platine hat zusätzlich RC-Glieder).
 - Relais (GPIO 9), 5-V-Ausgang (GPIO 6) und die Echtzeituhr werden nicht genutzt.
 

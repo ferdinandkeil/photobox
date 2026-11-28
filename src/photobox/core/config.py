@@ -34,17 +34,30 @@ class CameraConfig:
 
 
 @dataclass(frozen=True)
+class FlashConfig:
+    """LED flash brightness, 0.0–1.0."""
+
+    idle: float = 0.05  # standby, every state without live view
+    preview: float = 0.2  # live view during the countdown
+    capture: float = 1.0  # taking the photo
+
+
+@dataclass(frozen=True)
 class Config:
     flow: FlowConfig = field(default_factory=FlowConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
+    flash: FlashConfig = field(default_factory=FlashConfig)
 
 
 # Allowed ranges for numbers: (minimum, maximum)
-_RANGES: dict[tuple[str, str], tuple[int, int]] = {
+_RANGES: dict[tuple[str, str], tuple[float, float]] = {
     ("flow", "shots"): (1, 4),
     ("flow", "countdown_first"): (1, 30),
     ("flow", "countdown_next"): (1, 30),
     ("flow", "result_display"): (5, 600),
+    ("flash", "idle"): (0.0, 1.0),
+    ("flash", "preview"): (0.0, 1.0),
+    ("flash", "capture"): (0.0, 1.0),
 }
 
 
@@ -98,7 +111,10 @@ def _apply_section(section_name: str, current, data: dict, warnings: list[str]):
             continue
         default = getattr(current, key)
         expected = type(default)
-        # bool is a subclass of int in Python, so compare types exactly
+        # bool is a subclass of int in Python, so compare types exactly;
+        # an int is accepted where a float is expected (e.g. "capture = 1")
+        if expected is float and type(value) is int:
+            value = float(value)
         if type(value) is not expected:
             warnings.append(
                 f"{section_name}.{key}: expected {expected.__name__}, got {value!r}, "

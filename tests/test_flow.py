@@ -158,7 +158,7 @@ def test_camera_failure_during_countdown_stops_timer(rig):
     rig.send(ButtonPressed(BTN_TRIGGER), DeviceFailed("camera", "camera.hung"))
     assert rig.state == State.ERROR
     assert TIMER_TICK not in rig.scheduler.running
-    assert rig.panel.flash == 0.0
+    assert rig.panel.flash == 0.05
 
 
 def test_printer_error_then_retry_prints_same_collage(rig):
@@ -387,3 +387,17 @@ def test_save_failure_retries_saving_after_fix(rig):
     rig.send(SaveDone(1))
     assert rig.state == State.RESULT
     assert rig.flow.snapshot.collage == b"collage"
+
+
+def test_flash_levels_standby_preview_capture(rig):
+    assert rig.panel.flash == 0.05  # standby while checking
+    rig.all_ready()
+    assert rig.panel.flash == 0.05
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    assert rig.panel.flash == 0.2  # live view
+    rig.tick_until_capture()
+    assert rig.panel.flash == 1.0
+    rig.send(CaptureDone(0, b"x"))
+    assert rig.panel.flash == 0.2  # next countdown
+    rig.send(ButtonPressed(BTN_CANCEL))
+    assert rig.state == State.READY and rig.panel.flash == 0.05
