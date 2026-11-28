@@ -99,6 +99,7 @@ aber nie stillschweigend verschluckt.
 | Zustand | Inhalt |
 | --- | --- |
 | Prüfen | Einschalt-Checkliste: Kamera erkannt und bereit, Drucker erkannt (Warteschlange auf dessen Adresse gesetzt), Stick vorhanden und beschreibbar, Objektiv frei (Live-Bild hell und kontrastreich). Jeder Mangel führt in den passenden Fehlerzustand |
+| Start | nach dem Einschalten: Einschalt-Checkliste (Drucker einschalten, Papierkassette einsetzen, Objektivdeckel abnehmen) in Schleife; Knopf 4 „Los“ startet die Geräteprüfung |
 | Bereit | kurze Anleitung, ein Knopf zum Starten |
 | Countdown | Live-Bild gespiegelt, Countdown, Beleuchtung des Auslösers |
 | Aufnahme | Live-Bild prüfen, scharfstellen, auslösen, Bild speichern (4-mal) |

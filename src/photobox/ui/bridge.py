@@ -95,7 +95,12 @@ class Bridge(QObject):
     @pyqtProperty(str, notify=changed)
     def errorGuideUrl(self) -> str:
         """URL of the guide's QML file, "" if the error has no guide."""
-        path = guide_path(self.errorGuide)
+        return self.guideUrl(self.errorGuide)
+
+    @pyqtSlot(str, result=str)
+    def guideUrl(self, name: str) -> str:  # noqa: N802 (Qt naming)
+        """URL of a guide's QML file, "" if there is no such guide."""
+        path = guide_path(name)
         return QUrl.fromLocalFile(str(path)).toString() if path else ""
 
     @pyqtProperty(str, notify=changed)

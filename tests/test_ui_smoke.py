@@ -61,6 +61,8 @@ def test_full_session_with_printer_error(qapp, tmp_path):
                  with_logging=False)
     try:
         sim.start()
+        assert state(sim) == "startup"
+        sim.bridge.pressButton(4)  # "Los" after the checklist
         wait_for(sim, lambda: state(sim) == "ready")
         shot(sim, out, "1-ready")
 

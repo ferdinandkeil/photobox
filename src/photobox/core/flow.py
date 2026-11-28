@@ -35,6 +35,7 @@ LABEL_PRINT = "Drucken"
 LABEL_CANCEL = "Abbrechen"
 LABEL_DONE = "Fertig"
 LABEL_FIXED = "Erledigt"
+LABEL_GO = "Los"
 
 TIMER_TICK = "countdown"
 TIMER_RESULT = "result"
@@ -66,6 +67,7 @@ _RESUME_FROM = {
 
 
 class State(Enum):
+    STARTUP = "startup"  # checklist for the operator after switching on, then "Los"
     CHECKING = "checking"
     READY = "ready"
     COUNTDOWN = "countdown"
@@ -116,7 +118,7 @@ class Flow:
         self._queue: deque[Event] = deque()
         self._busy = False
 
-        self._snap = Snapshot(State.CHECKING, shots=self._cfg.shots)
+        self._snap = Snapshot(State.STARTUP, shots=self._cfg.shots)
         self._pending: set[str] = set()
         self._images: list[bytes] = []
         self._collage: bytes | None = None  # survives errors and re-checking
@@ -133,7 +135,7 @@ class Flow:
         self._listeners.append(listener)
 
     def start(self) -> None:
-        self._run(self._enter_checking)
+        self._run(self._enter_startup)
 
     def handle(self, event: Event) -> None:
         self._queue.append(event)
@@ -172,6 +174,13 @@ class Flow:
             log.warning("event %r not expected in state %s, ignored", ev, state.value)
 
     # Each handler returns True if it handled the event.
+
+    def _on_startup(self, ev: Event) -> bool:
+        if isinstance(ev, ButtonPressed):
+            if ev.button == BTN_CONTINUE:
+                self._enter_checking()
+            return True  # other buttons have no function here
+        return False
 
     def _on_checking(self, ev: Event) -> bool:
         if isinstance(ev, DeviceReady) and ev.device in self._pending:
@@ -336,6 +345,10 @@ class Flow:
         return False
 
     # ---- state transitions ----------------------------------------------------------------
+
+    def _enter_startup(self) -> None:
+        # The operator prepares printer and camera following the checklist, then presses "Los"
+        self._set(State.STARTUP, labels=((BTN_CONTINUE, LABEL_GO),))
 
     def _enter_checking(self) -> None:
         self._pending = set(DEVICES)
