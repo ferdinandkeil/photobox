@@ -42,14 +42,19 @@ Item {
                 width: text.width + 56; height: 70
                 radius: bar.s.pillRadius
                 color: modelData === 1 ? bar.s.red : bar.s.pill
-                clip: true
-                Rectangle {  // fills while the button is held ("Abbrechen") or time runs out
+                Item {  // fills while the button is held ("Abbrechen") or time runs out
                     id: fill
+                    // a growing window onto a full-size copy of the pill: the left end keeps
+                    // exactly the pill's rounding, the right end is a straight cut
                     height: parent.height
-                    radius: pill.radius  // stays inside the rounded pill
-                    color: Qt.lighter(pill.color, 1.6)
-                    opacity: 0.6
+                    clip: true
                     width: 0
+                    Rectangle {
+                        width: pill.width; height: pill.height
+                        radius: pill.radius
+                        color: Qt.lighter(pill.color, 1.6)
+                        opacity: 0.6
+                    }
                     readonly property bool held: bar.holding === modelData
                     readonly property bool timed: bar.timed === modelData && slot.visible
                     readonly property bool running: held || timed
