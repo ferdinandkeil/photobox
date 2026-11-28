@@ -1,4 +1,6 @@
-// Main window. Phase 1: placeholder views per state. Final design follows in phase 6.
+// Main window: one view per state of the flow, the button labels below.
+// Guest screens follow the chosen style (Theme.qml); operator screens (checklist, check,
+// errors) have the neutral service look in every style, so that they stand out.
 import QtQuick 2.15
 import QtQuick.Window 2.15
 
@@ -15,6 +17,12 @@ Window {
 
     readonly property int barHeight: simulation ? 90 : 0
 
+    Theme { id: theme; name: bridge.style }
+    readonly property var s: theme.s
+    readonly property var service: theme.service
+    readonly property bool serviceScreen: ["startup", "checking", "error", "verifying", "fixed"]
+                                          .indexOf(bridge.state) >= 0
+
     Item {
         id: screen
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: simBar.top }
@@ -27,6 +35,19 @@ Window {
                 bridge.pressButton(event.key - Qt.Key_0)
                 event.accepted = true
             }
+        }
+
+        Rectangle {  // background: style or service look
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0; color: root.serviceScreen ? root.service.bgTop : root.s.bgTop }
+                GradientStop { position: 1; color: root.serviceScreen ? root.service.bgBottom : root.s.bgBottom }
+            }
+        }
+
+        Decoration {  // only on the start screen; it must not cover titles, guides or photos
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttonBar.top }
+            kind: bridge.state === "ready" ? root.s.deco : "none"
         }
 
         Loader {
@@ -53,27 +74,69 @@ Window {
         ButtonBar {
             id: buttonBar
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            theme: theme
+            labels: bridge.labels
         }
     }
 
     // ---- views ---------------------------------------------------------------------------
 
-    Component {
-        id: startupView
-        Item {
+    // Title and text centred, in the style (guest screens) or the service look
+    component Message: Item {
+        property alias title: titleText.text
+        property alias text: bodyText.text
+        property bool service: root.serviceScreen
+        Column {
+            anchors.centerIn: parent
+            width: parent.width * 0.85
+            spacing: 28
             Text {
-                id: startupTitle
-                anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 30 }
+                id: titleText
+                width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: "Photobox vorbereiten"
-                color: "white"; font.pixelSize: 56; font.bold: true
+                wrapMode: Text.WordWrap
+                color: service ? root.service.fg : root.s.fg
+                font.family: service ? root.service.head : root.s.head
+                font.pixelSize: service ? 64 : root.s.headSize * 0.7
+                font.bold: true
             }
-            Loader {
-                source: bridge.guideUrl("startup")
-                anchors { top: startupTitle.bottom; bottom: parent.bottom; left: parent.left
-                          right: parent.right; margins: 30 }
+            Text {
+                id: bodyText
+                width: parent.width
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                color: service ? root.service.fgSoft : root.s.fgSoft
+                font.family: service ? root.service.body : root.s.body
+                font.pixelSize: 40
             }
         }
+    }
+
+    // Operator screen with a guide: title in the font of the guide captions, guide below
+    component GuidePage: Item {
+        property alias title: guideTitle.text
+        property alias color: guideTitle.color
+        property string guide
+        Text {
+            id: guideTitle
+            anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 26 }
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: root.service.fg
+            font.pixelSize: 54; font.bold: true  // application font, as the guide captions
+        }
+        Loader {
+            active: parent.guide !== ""
+            source: parent.guide
+            anchors { top: guideTitle.bottom; bottom: parent.bottom; left: parent.left
+                      right: parent.right; margins: 26 }
+        }
+    }
+
+    Component {
+        id: startupView
+        GuidePage { title: "Photobox vorbereiten"; guide: bridge.guideUrl("startup") }
     }
 
     Component {
@@ -83,9 +146,43 @@ Window {
 
     Component {
         id: readyView
-        Message {
-            title: "Bereit!"
-            text: "Drücke den roten Knopf, um zu starten."
+        Item {
+          Column {
+            anchors.centerIn: parent
+            spacing: 28
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.s.readyTitle
+                color: root.s.fg
+                font.family: root.s.head; font.pixelSize: root.s.headSize; font.bold: true
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Drück den roten Knopf und schau in die Kamera."
+                color: root.s.fgSoft
+                font.family: root.s.body; font.pixelSize: 40
+            }
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 18
+                Repeater {
+                    model: [bridge.shots === 1 ? "1 Foto" : bridge.shots + " Fotos",
+                            bridge.shots > 1 ? "Collage" : "",
+                            bridge.printingEnabled ? "Sofort gedruckt" : ""].filter(function (x) { return x })
+                    Rectangle {
+                        radius: root.s.radius; color: root.s.chip
+                        width: chipText.width + 48; height: 64
+                        Text {
+                            id: chipText
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: root.s.chipFg
+                            font.family: root.s.body; font.pixelSize: 30
+                        }
+                    }
+                }
+            }
+          }
         }
     }
 
@@ -93,17 +190,40 @@ Window {
         id: countdownView
         Item {
             LivePreview { anchors.fill: parent }
-            Text {
+            Rectangle {
                 anchors.centerIn: parent
-                text: bridge.countdown
-                color: "white"; style: Text.Outline; styleColor: "black"
-                font.pixelSize: 320; font.bold: true
+                width: 300; height: 300; radius: 150
+                color: root.s.overlay; border.color: root.s.accent; border.width: 10
+                Text {
+                    anchors.centerIn: parent
+                    text: bridge.countdown
+                    color: root.s.overlayFg
+                    font.family: root.s.head; font.pixelSize: 200; font.bold: true
+                }
             }
-            Text {
-                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 20 }
-                text: "Foto " + (bridge.shot + 1) + " von " + bridge.shots
-                color: "white"; style: Text.Outline; styleColor: "black"
-                font.pixelSize: 40; font.bold: true
+            Rectangle {
+                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 26 }
+                radius: root.s.radius; color: root.s.overlay
+                width: shotText.width + 60; height: 70
+                Text {
+                    id: shotText
+                    anchors.centerIn: parent
+                    text: "Foto " + (bridge.shot + 1) + " von " + bridge.shots
+                    color: root.s.overlayFg
+                    font.family: root.s.body; font.pixelSize: 36; font.bold: true
+                }
+            }
+            Rectangle {  // the camera lens sits centred below the screen
+                anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 16 }
+                radius: root.s.radius; color: root.s.overlay
+                width: lensText.width + 60; height: 64
+                Text {
+                    id: lensText
+                    anchors.centerIn: parent
+                    text: "↓  Hier in die Kamera schauen  ↓"
+                    color: root.s.overlayFg
+                    font.family: root.s.body; font.pixelSize: 30; font.bold: true
+                }
             }
         }
     }
@@ -118,21 +238,52 @@ Window {
         Message { title: "Gleich fertig …"; text: "Die Fotos werden zusammengesetzt." }
     }
 
+    // The collage in a frame of the style
+    component CollageFrame: Rectangle {
+        color: "white"
+        radius: root.s.photoRadius
+        border.color: root.s.photoBorder
+        border.width: root.s.photoBorder === "transparent" ? 0 : 6
+        Image {
+            anchors { fill: parent; margins: 14 }
+            source: bridge.collageUrl
+            cache: false
+            fillMode: Image.PreserveAspectFit
+        }
+    }
+
     Component {
         id: resultView
         Item {
-            Image {
-                anchors { fill: parent; margins: 30 }
-                source: bridge.collageUrl
-                cache: false
-                fillMode: Image.PreserveAspectFit
+            Text {
+                id: resultTitle
+                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 20 }
+                text: root.s.resultTitle
+                color: root.s.fg
+                font.family: root.s.head; font.pixelSize: root.s.headSize * 0.6; font.bold: true
+            }
+            CollageFrame {
+                anchors { top: resultTitle.bottom; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter
+                          topMargin: 16; bottomMargin: 16 }
+                width: height * 1.5
             }
         }
     }
 
     Component {
         id: printingView
-        Message { title: "Wird gedruckt …"; text: "Das Foto kommt gleich aus dem Drucker." }
+        Item {
+            CollageFrame {
+                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 50 }
+                height: parent.height * 0.5; width: height * 1.5
+            }
+            Message {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: parent.height * 0.4
+                title: "Wird gedruckt …"
+                text: "Das Foto kommt gleich aus dem Drucker."
+            }
+        }
     }
 
     Component {
@@ -142,19 +293,21 @@ Window {
 
     Component {
         id: fixedView
-        Column {
+        Item {
+          Column {
             anchors.centerIn: parent
             spacing: 20
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "✔"
-                color: "#50d050"; font.pixelSize: 200; font.bold: true
+                color: root.service.ok; font.pixelSize: 200; font.bold: true
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Behoben – es geht weiter!"
-                color: "white"; font.pixelSize: 56; font.bold: true
+                color: root.service.fg; font.family: root.service.head; font.pixelSize: 56; font.bold: true
             }
+          }
         }
     }
 
@@ -162,41 +315,30 @@ Window {
         id: errorView
         Item {
             Rectangle {
+                id: notFixedBanner
                 visible: bridge.notFixed
-                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 40 }
-                width: notFixedText.width + 60; height: notFixedText.height + 24
+                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 20 }
+                width: notFixedText.width + 60; height: notFixedText.height + 20
                 radius: 12
-                color: "#b71c1c"
+                color: root.service.error
                 Text {
                     id: notFixedText
                     anchors.centerIn: parent
                     text: "Noch nicht behoben"
-                    color: "white"; font.pixelSize: 40; font.bold: true
+                    color: "white"; font.pixelSize: 36; font.bold: true
                 }
+            }
+            GuidePage {
+                visible: !!bridge.errorGuideUrl
+                anchors { fill: parent; topMargin: bridge.notFixed ? 70 : 0 }
+                title: bridge.errorTitle
+                color: root.service.error
+                guide: bridge.errorGuideUrl
             }
             Message {
                 visible: !bridge.errorGuideUrl
-                anchors.fill: parent
                 title: bridge.errorTitle
                 text: bridge.errorText
-                accent: "#ff5050"
-            }
-            // With a guide: title on top, the animated guide below
-            Text {
-                id: guideTitle
-                visible: !!bridge.errorGuideUrl
-                anchors { top: parent.top; left: parent.left; right: parent.right
-                          topMargin: bridge.notFixed ? 120 : 30 }
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: bridge.errorTitle
-                color: "#ff5050"; font.pixelSize: 56; font.bold: true
-            }
-            Loader {
-                active: !!bridge.errorGuideUrl
-                source: bridge.errorGuideUrl
-                anchors { top: guideTitle.bottom; bottom: parent.bottom; left: parent.left
-                          right: parent.right; margins: 30 }
             }
         }
     }

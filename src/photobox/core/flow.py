@@ -128,6 +128,10 @@ class Flow:
     # ---- public interface -----------------------------------------------------------------
 
     @property
+    def printing_enabled(self) -> bool:
+        return self._cfg.printing_enabled
+
+    @property
     def snapshot(self) -> Snapshot:
         return self._snap
 

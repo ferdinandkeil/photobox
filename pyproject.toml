@@ -21,7 +21,7 @@ photobox-guide-preview = "photobox.ui.guide_preview:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-photobox = ["ui/qml/*.qml", "ui/guides/*.qml"]
+photobox = ["ui/qml/*.qml", "ui/guides/*.qml", "ui/fonts/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -113,7 +113,7 @@ class SimApp:
         self.pump.connect_handler(self.flow.handle)
 
         # Parent the QML-facing objects so they outlive the QML engine during shutdown
-        self.bridge = Bridge(self.flow, self.camera, self.panel, parent)
+        self.bridge = Bridge(self.flow, self.camera, self.panel, parent, style=self.style)
         self.sim_control = SimControl(self.faults, parent)
 
         self.engine = QQmlApplicationEngine(parent)

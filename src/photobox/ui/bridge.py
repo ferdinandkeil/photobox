@@ -42,9 +42,11 @@ class Bridge(QObject):
     panelChanged = pyqtSignal()
     _frameArrived = pyqtSignal()
 
-    def __init__(self, flow: Flow, preview: PreviewSource, panel=None, parent=None):
+    def __init__(self, flow: Flow, preview: PreviewSource, panel=None, parent=None,
+                 style: str = "standard"):
         super().__init__(parent)
         self._flow = flow
+        self._style = style
         self._snap: Snapshot = flow.snapshot
         self._preview_seq = 0
         self._collage_seq = 0
@@ -75,6 +77,15 @@ class Bridge(QObject):
     @pyqtProperty(int, notify=changed)
     def shot(self) -> int:
         return self._snap.shot
+
+    @pyqtProperty(str, constant=True)
+    def style(self) -> str:
+        """Style of the user interface ([ui] style in photobox.toml)."""
+        return self._style
+
+    @pyqtProperty(bool, constant=True)
+    def printingEnabled(self) -> bool:  # noqa: N802 (Qt naming)
+        return self._flow.printing_enabled
 
     @pyqtProperty(int, notify=changed)
     def shots(self) -> int:
