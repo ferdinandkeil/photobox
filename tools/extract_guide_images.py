@@ -523,14 +523,9 @@ def arrow_like(d) -> bool:
             or (is_stroke(d, WHITE) and "f" not in d["type"]) or is_fill(d, (0.74, 0.74, 0.75)))
 
 
-def scene_power_outlet(doc):
-    """Power adapter and wall outlet (user guide p. 20, step 2)."""
-    return scene_split(doc, 20, (10, 138, 140, 205), arrow=arrow_like)
-
-
 def scene_power_on(doc):
     """Holding the power button until "Canon" appears (user guide p. 20, step 3)."""
-    return scene_split(
+    layers, meta = scene_split(
         doc, 20, (10, 212, 140, 300),
         # the arrow at the power button, with its white halo
         arrow=lambda d: arrow_like(d) or (is_fill(d, WHITE) and d["rect"].x1 < 40),
@@ -538,10 +533,17 @@ def scene_power_on(doc):
         screen=lambda d: (is_fill(d, BLACK) and d["rect"].width > 10)
         or (d["type"] == "f" and is_fill(d, WHITE) and d["rect"].width < 15 and d["rect"].y0 > 225),
         button=lambda d: is_fill(d, PART_BLUE))
+    # the pressed button is blue; the power symbol and the key's outline lie on top of it
+    page, clip = doc[19], (10, 212, 140, 300)
+    paths = drawings_in(page, clip)
+    blue = next(d for d in paths if is_fill(d, PART_BLUE))
+    on_top = [d for d in paths if d["seqno"] > blue["seqno"] and blue["rect"].intersects(d["rect"])
+              and not arrow_like(d) and not is_fill(d, WHITE) and d["rect"].x1 < 40]
+    layers["button"] = render_paths(page, [blue] + on_top, clip)
+    return layers, meta
 
 
 SCENES = {
-    "power_outlet": scene_power_outlet,
     "power_on": scene_power_on,
     "paper_remove": scene_paper_remove,
     "paper_lids": scene_paper_lids,
