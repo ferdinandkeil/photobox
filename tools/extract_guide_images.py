@@ -45,17 +45,15 @@ WHITE = (1.0, 1.0, 1.0)
 PART_BLUE = (0.58, 0.73, 0.89)  # highlighted part (cover flap, cassette)
 ARROW_BLUE = (0.0, 0.47, 0.76)
 CALLOUT_BLUE = (0.27, 0.58, 0.82)  # outline of a magnified detail
+CYAN = (0.0, 0.68, 0.74)  # first of two numbered arrows
+LABEL_CYAN = (0.17, 0.78, 0.81)  # leader line of a label
+LID_CYAN = (0.71, 0.91, 0.92)  # outer lid of the paper cassette
 FLAP_OUTSIDE = (0.55, 0.67, 0.84)  # drawn for the outside of the flap (not in the guide)
 
 # Plain pictures: name -> (page, x, y, width, height) in PDF points, trimmed automatically
 PICTURES: dict[str, tuple[int, float, float, float, float]] = {
     "ink_cassette": (16, 4, 115, 124, 84),  # cassette with format label
     "ink_lock": (17, 282, 42, 122, 116),
-    "paper_open": (17, 10, 198, 122, 104),
-    "paper_load": (17, 10, 303, 130, 130),
-    "paper_inner_close": (18, 10, 138, 132, 74),
-    "paper_cover_open": (18, 22, 238, 120, 98),
-    "paper_insert": (18, 10, 336, 132, 94),
 }
 
 
@@ -188,6 +186,7 @@ def render_paths(page, paths: list[dict], clip, opaque: bool = False,
     clipping paths: consecutive paths with the same clip are rendered together and masked."""
     clip = pymupdf.Rect(clip)
     m = pymupdf.Matrix(1, 0, 0, 1, *shift)
+    paths = sorted(paths, key=lambda d: d["seqno"])  # keep the guide's painting order
     groups: list[tuple[dict | None, list[dict]]] = []
     for d in paths:
         if groups and groups[-1][0] is d.get("clip"):
@@ -240,6 +239,39 @@ def front(back: Image.Image, clip, visible_pt) -> Image.Image:
 
 # ---- scenes --------------------------------------------------------------------------------
 
+def hinge_geometry(flap: dict, clip) -> dict:
+    """Hinge of a flap drawn open: its longest straight edge A-B. Outer corner C: on the far
+    edge (opposite the hinge), the end on the side of B, so that C - B spans the flap.
+    Closed, the flap stands upright with that depth."""
+    lines = [(it[1], it[2]) for it in flap["items"] if it[0] == "l"]
+    a, b = max(lines, key=lambda ln: abs(ln[1] - ln[0]))
+    if a.x > b.x:
+        a, b = b, a
+    hinge = b - a
+
+    def dist(p):  # distance from the hinge line
+        return abs(hinge.x * (p.y - a.y) - hinge.y * (p.x - a.x)) / abs(hinge)
+
+    pts = points(flap)
+    far = max(dist(p) for p in pts)
+    c = max((p for p in pts if dist(p) > 0.8 * far),
+            key=lambda p: (p - a).x * hinge.x + (p - a).y * hinge.y)
+    return {"hingeA": norm(a, clip), "hingeB": norm(b, clip), "outer": norm(c, clip)}
+
+
+def is_arrow(d) -> bool:
+    return is_fill(d, ARROW_BLUE) or (is_fill(d, WHITE) and is_stroke(d, WHITE))
+
+
+def part(group: list[dict], colour=PART_BLUE) -> list[dict]:
+    """The largest part of the given colour and every black or white detail on it."""
+    body = max((d for d in group if is_fill(d, colour)), key=lambda d: d["rect"].width * d["rect"].height)
+    hull = _hull([(p.x, p.y) for p in points(body)])
+    return [d for d in group if d is body or (
+        not is_arrow(d) and not is_fill(d, GREY_FILL) and not is_stroke(d, GREY_LINE)
+        and not is_fill(d, colour) and inside_polygon(centre(d), hull))]
+
+
 def scene_ink_flap(doc) -> tuple[dict[str, Image.Image], dict]:
     """Printer seen from the front right; the cover of the ink cassette compartment as its
     own layer, plus the opening and closing arrows (user guide p. 16, pictures 2 and 4)."""
@@ -271,16 +303,7 @@ def scene_ink_flap(doc) -> tuple[dict[str, Image.Image], dict]:
         "arrow_open": render_paths(page, arrow_open, clip, shift=shift),
     }
 
-    # Hinge: the longest straight edge of the flap. Outer corner: the point of the flap
-    # furthest along the hinge direction. Closed, the flap stands upright with that depth.
-    lines = [(it[1], it[2]) for it in flap["items"] if it[0] == "l"]
-    a, b = max(lines, key=lambda ln: abs(ln[1] - ln[0]))
-    if a.x > b.x:
-        a, b = b, a
-    hinge = b - a
-    c = max(points(flap), key=lambda p: (p - a).x * hinge.x + (p - a).y * hinge.y)
-    meta = {"hingeA": norm(a, clip), "hingeB": norm(b, clip), "outer": norm(c, clip),
-            "depth": round(abs(c - b) / pymupdf.Rect(clip).height, 4)}
+    return layers, hinge_geometry(flap, clip)
     return layers, meta
 
 
@@ -346,18 +369,6 @@ def scene_ink_remove(doc) -> tuple[dict[str, Image.Image], dict]:
     zoomed = [d for d in paths if d["clip"] is zoom_clip]
     main = [d for d in paths if d["clip"] is not zoom_clip and d is not callout]
 
-    def is_arrow(d):
-        return is_fill(d, ARROW_BLUE) or (is_fill(d, WHITE) and is_stroke(d, WHITE))
-
-    def part(group):
-        """The largest blue part of a group and every black or white detail on it."""
-        body = max((d for d in group if is_fill(d, PART_BLUE)),
-                   key=lambda d: d["rect"].width * d["rect"].height)
-        hull = _hull([(p.x, p.y) for p in points(body)])
-        return [d for d in group if d is body or (
-            not is_arrow(d) and not is_fill(d, GREY_FILL) and not is_stroke(d, GREY_LINE)
-            and not is_fill(d, PART_BLUE) and inside_polygon(centre(d), hull))]
-
     cassette = part(main)
     lever = part(zoomed)
     arrow_out = [d for d in main if is_arrow(d)]
@@ -378,7 +389,128 @@ def scene_ink_remove(doc) -> tuple[dict[str, Image.Image], dict]:
     return layers, {}
 
 
+def scene_tray(doc, page: int, clip) -> tuple[dict[str, Image.Image], dict]:
+    """Paper cassette moving in or out of the printer: printer, cassette, front, arrow.
+    "front" are the printer parts the guide paints after the cassette: they hide it."""
+    pg = doc[page - 1]
+    paths = drawings_in(pg, clip)
+    tray = part(paths)
+    arrow = [d for d in paths if is_arrow(d)]
+    printer = [d for d in paths if d not in tray and d not in arrow]
+    first = min(d["seqno"] for d in tray)
+    return {
+        "printer": render_paths(pg, printer, clip, opaque=True),
+        "tray": render_paths(pg, tray, clip),
+        "front": render_paths(pg, [d for d in printer if d["seqno"] > first], clip),
+        "arrow": render_paths(pg, arrow, clip),
+    }, {}
+
+
+def scene_paper_remove(doc):
+    """Pulling the paper cassette out (user guide p. 24, step 5)."""
+    return scene_tray(doc, 24, (10, 25, 138, 118))
+
+
+def scene_paper_insert(doc):
+    """Pushing the paper cassette in (user guide p. 18, step 5)."""
+    return scene_tray(doc, 18, (10, 336, 142, 430))
+
+
+def scene_paper_lids(doc):
+    """Opening the outer (1) and then the inner (2) lid (user guide p. 17, step 1)."""
+    page = doc[16]
+    clip = (10, 198, 132, 302)
+    paths = drawings_in(page, clip)
+
+    def coloured(d, colour):
+        return is_fill(d, colour) or is_stroke(d, colour)
+
+    first = [d for d in paths if coloured(d, CYAN)]
+    second = [d for d in paths if coloured(d, ARROW_BLUE)]
+    rest = [d for d in paths if d not in first and d not in second]
+    return {
+        "tray": render_paths(page, rest, clip, opaque=True),
+        "arrow_1": render_paths(page, first, clip),
+        "arrow_2": render_paths(page, second, clip),
+    }, {}
+
+
+def scene_paper_load(doc):
+    """Putting the paper stack into the cassette (user guide p. 17, step 2). The label
+    "glossy side" is text in the guide and left out; the caption says it."""
+    page = doc[16]
+    clip = (10, 303, 140, 433)
+    paths = drawings_in(page, clip)
+    label = [d for d in paths if is_fill(d, LABEL_CYAN) or is_stroke(d, LABEL_CYAN)
+             or (is_stroke(d, WHITE) and "f" not in d["type"])]
+    arrow = [d for d in paths if is_fill(d, ARROW_BLUE)]
+    tray = [d for d in paths if (is_stroke(d, GREY_LINE) or is_fill(d, GREY_FILL)
+                                  or is_stroke(d, GREY_FILL) or d["type"] == "f" and is_fill(d, WHITE)
+                                  or (is_fill(d, WHITE) and is_stroke(d, GREY_LINE)))
+            and d not in label]
+    # white halos: around the arrow (moves with it) and around the label's dot (left out)
+    halos = [d for d in paths if is_fill(d, WHITE) and is_stroke(d, WHITE)]
+    arrow_rect = pymupdf.Rect(arrow[0]["rect"]) if arrow else pymupdf.Rect()
+    for d in arrow[1:]:
+        arrow_rect |= d["rect"]
+    def area(r):
+        return r.width * r.height
+
+    arrow += [d for d in halos if d["rect"].intersects(arrow_rect)
+              and area(d["rect"]) < 2 * area(arrow_rect)]
+    # the large halo behind paper and hand stays with the paper
+    label += [d for d in halos if d not in arrow and area(d["rect"]) < 30]
+    paper = [d for d in paths if d not in tray and d not in arrow and d not in label]
+    return {
+        "tray": render_paths(page, tray, clip, opaque=True),
+        "paper": render_paths(page, paper, clip),
+        "arrow": render_paths(page, arrow, clip),
+    }, {}
+
+
+def scene_paper_inner_close(doc):
+    """Closing the inner lid (user guide p. 18, step 3)."""
+    page = doc[17]
+    clip = (10, 138, 142, 212)
+    paths = drawings_in(page, clip)
+    arrow = [d for d in paths if is_fill(d, ARROW_BLUE) or is_stroke(d, ARROW_BLUE)]
+    rest = [d for d in paths if d not in arrow]
+    return {
+        "tray": render_paths(page, rest, clip, opaque=True),
+        "arrow": render_paths(page, arrow, clip),
+    }, {}
+
+
+def scene_paper_cover(doc):
+    """Opening the cover of the paper cassette compartment (user guide p. 18, step 4)."""
+    page = doc[17]
+    clip = (22, 238, 142, 336)
+    paths = drawings_in(page, clip)
+    cover = part(paths)
+    body = next(d for d in cover if is_fill(d, PART_BLUE))
+    # small blue parts (hinge pins) move with the cover
+    cover += [d for d in paths if is_fill(d, PART_BLUE) and d not in cover]
+    arrow = [d for d in paths if is_arrow(d)]
+    printer = [d for d in paths if d not in cover and d not in arrow]
+
+    def outside(d):
+        return dict(d, fill=FLAP_OUTSIDE)
+
+    return {
+        "printer": render_paths(page, printer, clip, opaque=True),
+        "flap_inside": render_paths(page, cover, clip),
+        "flap_outside": render_paths(page, [body], clip, recolour=outside),
+        "arrow": render_paths(page, arrow, clip),
+    }, hinge_geometry(body, clip)
+
+
 SCENES = {
+    "paper_remove": scene_paper_remove,
+    "paper_lids": scene_paper_lids,
+    "paper_load": scene_paper_load,
+    "paper_inner_close": scene_paper_inner_close,
+    "paper_cover": scene_paper_cover,
+    "paper_insert": scene_paper_insert,
     "ink_remove": scene_ink_remove,
     "ink_flap": scene_ink_flap,
     "ink_insert": scene_ink_insert,
