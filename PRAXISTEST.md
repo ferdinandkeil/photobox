@@ -1,0 +1,248 @@
+# Praxistest: aktuelles Raspberry Pi OS auf der Photobox
+
+Ziel: Prüfen, ob Kamera (Canon EOS 1000D) und Drucker (Canon SELPHY CP1300) mit
+aktueller Software zuverlässig laufen, bevor wir über die Portierung entscheiden.
+Die heutige SD-Karte wird dabei **nicht verändert**.
+
+## Was du brauchst
+
+- Eine zweite microSD-Karte, mindestens 16 GB.
+- Den Raspberry Pi Imager auf deinem PC: `sudo apt install rpi-imager`
+  (oder `sudo snap install rpi-imager`).
+- Ein Klebeetikett, um die alte Karte zu beschriften („Photobox ALT – nicht überschreiben“).
+
+## 1. Karte flashen (am PC)
+
+1. Raspberry Pi Imager starten.
+2. **Gerät:** Raspberry Pi 3
+3. **Betriebssystem:** Raspberry Pi OS (64-bit), die Variante *mit* Desktop.
+   Die Oberfläche brauchen wir später für die PyQt5-GUI.
+4. **Speicher:** die neue SD-Karte. Vorher genau prüfen, dass es nicht die alte ist!
+5. Bei „Einstellungen anpassen“ Folgendes eintragen:
+
+   | Einstellung | Wert |
+   | --- | --- |
+   | Hostname | `photobox-test` |
+   | Benutzername | `pi` |
+   | Passwort | frei wählbar, nur für den Notfall an der Konsole |
+   | WLAN | nicht nötig, der Pi hängt am Netzwerkkabel |
+   | Zeitzone / Tastatur | Europe/Berlin / de |
+   | SSH | aktivieren, **nur Public-Key-Anmeldung** |
+   | Public Key | Inhalt von `~/.ssh/id_rsa.pub` (derselbe Schlüssel wie auf der alten Karte) |
+
+   Der andere Hostname ist wichtig: Der neue Pi bekommt einen neuen SSH-Host-Key.
+   Unter `photobox-test.local` gibt es keinen Konflikt mit dem gespeicherten Key der alten Karte.
+
+## 2. Karte tauschen (an der Photobox)
+
+1. Photobox sauber herunterfahren. Das kann ich per SSH machen, oder du beendest
+   Photobooth über den Beenden-Taster und fährst den Pi über das Desktop-Menü herunter.
+2. Alte Karte entnehmen und **beschriften**.
+3. Neue Karte einsetzen. Kamera, Drucker und Netzwerkkabel bleiben angeschlossen.
+   Kamera einschalten, Drucker einschalten, Papier und Farbkassette einlegen.
+4. Pi einschalten. Der erste Start dauert einige Minuten, weil das System die Karte einrichtet.
+5. Mir Bescheid geben. Ich verbinde mich dann mit `ssh pi@photobox-test.local`.
+
+## 3. Was ich per SSH teste
+
+Auf dem System richte ich ausschließlich Pakete aus den offiziellen Paketquellen ein,
+noch keine Photobooth-Software.
+
+**Kamera**
+- [ ] Wird die Kamera erkannt? Welche Version von libgphoto2 läuft?
+- [ ] Sind die Einstellungen da, die Photobooth nutzt (Bildformat, Weißabgleich, Fokusmodus)?
+- [ ] Autofokus per `autofocusdrive` auslösen, danach ein Foto machen und herunterladen.
+- [ ] Live-View-Vorschau: Bildrate und Stabilität über einige Minuten.
+- [ ] Wiederholte Aufnahmen in Serie (etwa 20), um Hänger zu finden.
+
+**Drucker**
+- [ ] Gutenprint-Version und Treiber speziell für den CP1300 (nicht mehr die CP900-Ersatzlösung).
+- [ ] Testdruck 148 × 100 mm, randlos. Druckbild mit einem Ausdruck von der alten Karte vergleichen.
+- [ ] Fehlerfälle. **Dafür brauche ich dich vor Ort**, ich lese parallel mit, was CUPS meldet:
+  - [ ] Papierkassette leer
+  - [ ] Papierkassette nicht eingesetzt
+  - [ ] Farbkassette nicht eingesetzt
+  - [ ] Farbkassette leer (falls eine verbrauchte vorhanden ist)
+  - [ ] Papier und Farbe in unterschiedlicher Größe (falls vorhanden)
+  - [ ] Drucker während des Drucks ausgeschaltet
+
+**System**
+- [ ] PyQt5 aus den Paketquellen, ein Fenster im Vollbild auf dem 1280×1024-Monitor.
+- [ ] Taster und LEDs über GPIO: Die Eingänge lese ich mit, während du die Taster drückst.
+  Damit klären wir auch, welche Pinbelegung stimmt.
+- [ ] Schreibschutz für das Root-Dateisystem mit den Bordmitteln (`raspi-config`, Overlay).
+
+## 4. Zurück zur alten Karte
+
+Nach dem Test fahre ich den Pi herunter. Du setzt die alte Karte wieder ein, und die
+Photobox läuft wie vorher. Die Testkarte heben wir für die Portierung auf.
+
+Die Ergebnisse halte ich in dieser Datei fest.
+
+## Ergebnisse (28.11.2026)
+
+### System
+
+| Punkt | Ergebnis |
+| --- | --- |
+| OS | Raspberry Pi OS auf Debian 13 *trixie*, 64-bit, Kernel 6.18 |
+| Python | 3.13.5 |
+| Desktop | labwc (Wayland) über lightdm |
+| Speicher | 905 MiB RAM, davon ca. 600 MiB frei nach dem Start |
+| Pakete aus den Paketquellen | python3-pyqt5 5.15.11, python3-gphoto2 2.5.1, python3-cups 2.0.4, python3-gpiozero 2.0.1, gphoto2 2.5.28, libgphoto2 2.5.31, Gutenprint 5.3.4, CUPS 2.4.10 |
+
+Alle benötigten Bibliotheken kommen als Systempakete. Eine eigene virtuelle
+Python-Umgebung mit pip ist nicht nötig.
+
+### Kamera (EOS 1000D, libgphoto2 2.5.31)
+
+| Test | Ergebnis |
+| --- | --- |
+| Erkennung | ok |
+| Einstellungen `imageformat`, `imageformatsd`, `whitebalance`, `focusmode`, `autofocusdrive`, `capturetarget`, `autopoweroff` | alle vorhanden. `cancelautofocus` und `eosviewfinder` bietet die 1000D nicht an |
+| Weißabgleich | Auswahl: Auto, Daylight, Shadow, Cloudy, Tungsten, Fluorescent, Flash, Manual |
+| Autofokus per `autofocusdrive` | ok, ca. 1,1 s |
+| Einzelaufnahme + Download | ok, ca. 2,1 s (Kommandozeile), JPEG 3,5 MB |
+| Live-View (python3-gphoto2) | 16 fps bei 768 × 512 |
+| Serie: 20 × Live-View, Autofokus, Aufnahme, Download | 20/20 ok, je 1,2–1,6 s |
+| Objektivdeckel aufgesetzt | `autofocusdrive` meldet **keinen Fehler** (0,3 s). Das Auslösen scheitert nach 2,3 s mit `[-1] Unspecified error`. Live-View läuft danach weiter, die Kamera hängt sich nicht auf |
+| Blatt Papier dicht vor dem Objektiv | `autofocusdrive` meldet „OK“ (0,1 s), die Kamera **löst trotzdem aus**, das Bild ist völlig unscharf |
+| Normales Motiv danach | ok, ohne Neustart der Kamera |
+| Live-View-Bilder | Die ersten 4 bis 7 Bilder nach dem Verbinden sind manchmal nicht lesbar |
+
+Die befürchteten Probleme mit neueren libgphoto2-Versionen treten bei den genutzten
+Einstellungen nicht auf.
+
+**Folgerung für das Design:** Die Kamera meldet nicht zuverlässig, ob sie scharfstellen
+konnte. Mit Deckel löst sie nicht aus, mit Blatt schon (unscharf). Eine Prüfung des
+Live-View-Bilds vor der Aufnahme erkennt beide Fälle, zum Beispiel über Helligkeit und
+Kontrast. Gemessen: Kontrast (Standardabweichung der Helligkeit) normal 56,7, Blatt 12,7.
+Für die Schärfe braucht es ein besseres Maß als den einfachen Kantenfilter, der hier
+keine Trennung ergab.
+
+### Drucker (SELPHY CP1300)
+
+Der Drucker lässt sich auf zwei Wegen ansprechen. Die Wege schließen sich aus, weil
+jeweils nur einer das USB-Gerät belegen kann.
+
+| | IPP über USB (`ipp-usb`, ohne eigenen Treiber) | Gutenprint 5.3.4, Treiber für den CP1300 |
+| --- | --- | --- |
+| Erkennung | ok, „Canon SELPHY CP1300“, Firmware 2.0 | ok, eigener Treiber `canonselphyneo` (kein Ersatz über CP900 mehr) |
+| Druckdaten | nimmt JPEG, PWG-Raster und URF direkt an | CUPS-Treiber (PPD), randlos einstellbar |
+| CUPS-Warteschlange | **automatisch nicht einrichtbar**: Die vollständige Abfrage der Druckerattribute beantwortet der Drucker nicht, deshalb kann CUPS keine Warteschlange ohne Treiber anlegen. Gezielte Abfragen funktionieren | ok. CUPS warnt, dass PPD-Treiber in einer künftigen Version entfallen |
+| Status ohne laufenden Druckauftrag | jederzeit abfragbar: `printer-state`, `printer-state-reasons`, `media-ready` (zeigt eingelegt `100x148mm`) | nur über einen Aufruf des Backends mit `-s` (als root): „Idle“, Medientyp „P“ |
+| Testdruck | randlos, roter Rahmen (Bildrand) nicht sichtbar. Schwarzer Rahmen: links 2 mm über der Perforation, rechts direkt auf der Perforation, oben 2 mm und unten 1 mm Abstand zum Rand. Farben ok, alle 16 Graustufen unterscheidbar | JPEG direkt an den Drucker (ohne CUPS): roter Rahmen sichtbar, etwa 0,5 mm nach rechts versetzt, rechts leicht über der Perforation |
+
+Bei einem der Ausdrucke fehlte Cyan („Blau“). Welcher es war, ist nicht mehr
+feststellbar. Ein Kandidat ist eine fast leere Farbfolie. Beobachten, ob das wieder auftritt.
+
+#### Fehlerfälle
+
+Ohne laufenden Druckauftrag meldet der Drucker auf **beiden** Wegen keinen Fehler
+(getestet mit fehlender Papierkassette). Fehler zeigen sich erst, wenn gedruckt werden soll.
+
+| Fehler | Gutenprint (Code im Status-Text von CUPS) | IPP über USB |
+| --- | --- | --- |
+| Papierkassette fehlt | `No Paper (03)`, CUPS: `media-empty` | `input-tray-missing` |
+| Farbkassette fehlt | `No Ink (07)`, CUPS: `media-empty` | `marker-supply-empty-error` |
+| Papierkassette leer | `Paper Feed (02)`, CUPS: `media-empty` | `media-empty-error`, `media-needed` |
+| Drucker während des Drucks ausgeschaltet | nicht getestet | Gerät verschwindet sofort von USB, `ipp-usb` nicht erreichbar. Nach dem Einschalten wieder „idle“, **Auftrag verloren**, angefangenes Blatt wird ausgeworfen |
+
+Verhalten nach dem Fehler:
+
+- **Gutenprint:** Auftrag bricht ab, CUPS hält die Warteschlange an. Weiter nur mit
+  Reset (`-R`, root), `cupsenable` und neuem Auftrag (siehe `SELPHY_RESET.md`).
+  Die genaue Fehlerart steht nur im Code im Text, die Standardfelder sagen immer `media-empty`.
+- **IPP:** Der Auftrag wartet im Drucker. Nach dem Beheben (getestet: Papierkassette
+  wieder eingesetzt) **druckt er von selbst weiter**. Abbrechen per IPP `Cancel-Job` funktioniert.
+  Den Status kann jeder Benutzer jederzeit abfragen.
+- `ipp-usb` braucht nach dem Start einige Sekunden, bis es Aufträge annimmt.
+  Die Software muss darauf warten.
+
+### Taster und Beleuchtung
+
+Vier Buttons auf der Front, gezählt von rechts nach links. Die Taster schalten gegen Masse
+(Pull-up, beim Drücken „low“).
+
+| Button | Taster (GPIO) | Beleuchtung (GPIO) | Funktion laut `photobooth.cfg` |
+| --- | --- | --- | --- |
+| 1 (rot, ganz rechts) | 26 | 19 | Auslöser / Lampe |
+| 2 | 5 | 11 | Neustart (startover) |
+| 3 | 10 | keine gefunden | nicht belegt |
+| 4 (ganz links) | 17 | 4 | Drucken |
+| LED-Blitz | – | 18 | Blitz |
+
+- **`photobooth.cfg` stimmt mit der Verkabelung überein.** `photobooth.cfg.working` ist veraltet.
+- Button 3 (GPIO 10) ist verdrahtet, wird von der alten Software aber nicht genutzt und hat
+  keine Beleuchtung auf einem der geprüften Pins 2, 3, 4, 9, 11, 18 und 19.
+- Der Beenden-Pin 24 ist keiner der vier Buttons. GPIO 2 (vom alten Startskript als Ausgang
+  gesetzt) und GPIO 9 lösen nichts Sichtbares aus.
+- Die Buttons prellen. Ein Druck kann zwei Flanken innerhalb einer Sekunde erzeugen, die
+  Software muss das entprellen.
+- **Abgleich mit dem Schaltplan** `Fotobox_Platine_v11.sch` (lokal in `unterlagen/`, nicht im Repo; Eagle, „Modifikationen nur im Schaltplan!
+  Auf Platine händisch korrigiert!“): Buttons, Beleuchtung 1/2/4 und Blitz stimmen mit dem Test überein.
+  Zusätzlich laut Schaltplan, am Gerät noch nicht geprüft:
+  - **GPIO 22:** Beleuchtung von Button 3 (Transistor Q3)
+  - **GPIO 9:** Relais K2 (G6H2), schaltet zwischen Hohlbuchse J6 und Klemme X3. War zum Schalten
+    des Druckers gedacht, **wird nicht genutzt**
+  - **GPIO 6:** schaltbarer 5-V-Ausgang an Klemme X4 (Transistor Q6, Vorwiderstand R12). Zweck offen
+  - **GPIO 2/3 (I²C):** Echtzeituhr DS1307. **Wird vom Nutzer entfernt** (Entscheidung „ohne Zeitgeber“)
+  - Der Blitz (12 V an X2) hängt über den Optokoppler-Treiber TLP250 an einem Leistungs-MOSFET
+  - Alle Taster haben 10 kΩ Pull-up auf 3,3 V und einen Kondensator zur Entprellung
+- **Blitz:** volle Helligkeit und gedimmt (20 %, Software-PWM 1 kHz über gpiozero/lgpio)
+  funktionieren flackerfrei. Als schwebender Eingang ist der Blitz einmal von selbst angegangen:
+  Die Software muss GPIO 18 vom Start an fest auf „low“ legen.
+
+### Oberfläche und Anleitungsvideo
+
+Testvideo `tintenkassette_einsetzen.mp4` (H.264, 1280 × 962, 30 fps), Vollbild auf dem
+1280×1024-Monitor, Wayland (labwc). Der Hardware-Decoder (`v4l2h264dec`, `/dev/video10`)
+wird in allen Fällen genutzt.
+
+| Variante | CPU (ein Kern = 100 %) | Eindruck |
+| --- | --- | --- |
+| PyQt5-Widget (`QVideoWidget`), Original | 80–130 % | ruckelt |
+| PyQt5-Widget, verkleinert auf 640 × 482, 25 fps | ca. 140 % | Vollbild, Text scharf. Bremse ist das Skalieren und Zeichnen per CPU, nicht die Videogröße |
+| **Qt 5: QML (`Video`, OpenGL), Original** | 70–80 % | **flüssig** |
+| Qt 6.8 (PyQt6 6.9): QML, FFmpeg-Unterbau, Hardware-Decoder `h264_v4l2m2m` | 0–20 % | **grüne Fläche statt Video**, Titel und Hinweis korrekt |
+| Qt 6.8: QML, FFmpeg-Unterbau, Software-Dekodierung | ca. 90 % | **grüne Fläche statt Video** |
+
+**Ursache bei Qt 6:** Der Grafikchip des Pi 3 (VC4 V3D 2.1) kann nur OpenGL ES 2.0, ohne
+`GL_EXT_texture_rg`. Die Videoausgabe von Qt 6 braucht für die YUV-Umrechnung ein- und
+zweikanalige Texturen, die es hier nicht gibt, unabhängig vom Decoder. In Debian 13 gibt es für
+Qt 6 Multimedia nur den FFmpeg-Unterbau, keinen GStreamer-Unterbau.
+
+**Folgerung:**
+- Die Oberfläche sollte in QML gebaut werden, nicht mit klassischen Widgets.
+  QML zeichnet über den Grafikchip und kann Animationen, Bildfolgen und Video.
+- Auf dem Pi 3 muss es **Qt 5** sein, wenn Video gebraucht wird. Ein Pi 4 oder 5
+  (OpenGL ES 3.1) würde Qt 6 vermutlich ermöglichen, das ist nicht getestet.
+- Der Mauszeiger ist auf dem Bildschirm sichtbar. Er muss in der Box ausgeblendet werden.
+
+### Schreibschutz (Bordmittel von Raspberry Pi OS)
+
+| Test | Ergebnis |
+| --- | --- |
+| Aktivieren mit `raspi-config nonint do_overlayfs 0` | ok. Installiert das Paket `overlayroot` und erzeugt die initramfs für alle Kernel-Varianten neu. Das dauert auf dem Pi 3 **mehrere Minuten** |
+| Nach dem Neustart | Root ist `overlayroot` (tmpfs, 453 MB Schreibbereich bei 905 MiB RAM) |
+| Datei von vor der Aktivierung | bleibt erhalten |
+| Datei im Overlay angelegt, danach Neustart | **verschwunden**, wie gewünscht |
+| Kamera und Drucker im Overlay-Betrieb | werden erkannt, `ipp-usb` und die CUPS-Warteschlange laufen |
+| Deaktivieren mit `raspi-config nonint do_overlayfs 1` | ok, wirksam nach dem nächsten Neustart |
+
+Damit ersetzt der eingebaute Mechanismus das selbstgebaute `/sbin/overlayRoot.sh` der alten Karte.
+
+## Gesamtergebnis
+
+Die Portierung auf ein aktuelles Raspberry Pi OS ist **machbar**. Kamera, Drucker, Taster,
+Blitz, Oberfläche mit Video und Schreibschutz funktionieren mit Paketen aus den
+offiziellen Paketquellen. Für die Architektur zu entscheiden bzw. zu berücksichtigen:
+
+- **Oberfläche:** QML mit **Qt 5**. Qt 6 kann auf dem Pi 3 kein Video darstellen.
+- **Drucker:** Gutenprint (genaue Fehlercodes, aber Abbruch, angehaltene Warteschlange und
+  Reset mit Root-Rechten) oder IPP über USB (Auftrag wartet und läuft nach dem Beheben weiter,
+  Status ohne Root). Druckbild und Randlos-Verhalten beider Wege noch genauer vergleichen.
+- **Kamera:** Erkennung von Deckel bzw. Fehlfokus über das Live-View-Bild, nicht über die
+  Fehlermeldungen der Kamera.
+- **GPIO:** Pinbelegung wie in `photobooth.cfg`. Blitz-Pin von Anfang an fest auf „low“,
+  Taster entprellen. Button 3 ist frei.

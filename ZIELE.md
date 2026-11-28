@@ -1,0 +1,81 @@
+# Photobox – Ziele und Wünsche
+
+Nov 28, 2026 · @Ferdinand
+
+## Ausgangslage
+
+Die Photobox läuft auf dem Software-Stand von 2018/2019 und einem System, das seit 2020 nicht mehr aktualisiert wurde. Grundlage ist die Bestandsaufnahme vom 28.11.2026.
+
+| Bereich | Ist-Zustand |
+| --- | --- |
+| Gerät | Raspberry Pi 3 Model B, 1 GB RAM |
+| System | Raspbian 9 stretch, Python 3.5, Root schreibgeschützt mit RAM-Overlay |
+| Software | Fork von reuterbal/photobooth, Branch development + lokale Änderungen (gesichert als Branch `pi-stand-2020` im Fork ferdinandkeil/photobooth) |
+| Kamera | Canon EOS 1000D über gphoto2, Weißabgleich fest auf Tungsten |
+| Drucker | Canon SELPHY CP1300 über CUPS, Format 148 × 100 mm |
+| Bedienung | GPIO-Taster: Auslöser, Neustart, Drucken, Beenden; LED-Blitz und Lampe |
+| Ablage | USB-Stick, Collage 2 × 2 |
+
+Upstream liegt 104 Commits vor deinem Fork und ist seit 2022 inaktiv.
+
+## Leitlinien
+
+Diese Grundsätze haben sich in vielen Jahren Einsatz bewährt oder ergeben sich aus ihm.
+
+- **Schreibgeschütztes Root-Dateisystem ist gesetzt.** Es hat nie Probleme gemacht und macht die Box narrensicher: Ausschalten zu jedem Zeitpunkt ist unkritisch.
+- **Kein Einstellungsmenü in der Oberfläche.** Das Bedienkonzept mit Einstellungsmenü hat sich nicht bewährt. Gäste und Ausleiher sehen nur den Fotoablauf.
+- **Konfiguration für Fortgeschrittene über den USB-Stick**, etwa eine Konfigurationsdatei und Hintergrundmotive auf dem Stick.
+- **Entscheidung (28.11.2026): Die Box arbeitet ohne Inhalte auf dem Stick.** Wird der USB-Stick komplett formatiert, muss die Box mit Standardeinstellungen normal arbeiten. Auf dem Stick liegen nur optionale Anpassungen und die Fotos.
+- **Entscheidung (28.11.2026): Die Anleitungen gehören zur Software** und liegen *nicht* auf dem USB-Stick.
+- **Entscheidung (28.11.2026): Die Box arbeitet ohne Uhrzeit und Datum.** Sie braucht keinen Zeitgeber, weder Echtzeituhr noch Netzwerkzeit. Keine Funktion darf von der Systemzeit abhängen. Logs nutzen eine Startnummer und die Zeit seit dem Start.
+- **Entscheidung (28.11.2026): Fotoablage wie bei einer Digitalkamera** im Ordner `DCIM` auf dem Stick. Alle Bilder liegen fortlaufend nummeriert in *einem* Ordner, ohne neue Ordner pro Einsatz oder Einschalten. Die nächste Nummer ergibt sich aus dem vorhandenen Inhalt des Sticks. Die Ablage hält sich **streng an den Kamera-Standard DCF** (Ordner `DCIM/100xxxxx`, Dateinamen mit 8 Zeichen, Nummern 0001–9999). Ist Nummer 9999 vergeben, legt die Box keinen Folgeordner an, sondern meldet einen Fehler („Stick voll, bitte leeren“). Gespeichert werden **die Collage und die 4 Einzelbilder**, also 5 Dateien pro Durchgang. Das reicht für 1999 Durchgänge, bei etwa 2 Minuten pro Durchgang rund 67 Stunden Dauerbetrieb.
+- **Fehler führen den Nutzer zur Lösung.** Kamera- und Druckerfehler werden verständlich angezeigt, mit Anleitung zur Behebung und der Möglichkeit, es danach erneut zu versuchen. Die Anleitung kann ein kurzes Video sein, erstellt aus dem Handbuch (Beispiel: `tintenkassette_einsetzen.mp4`, H.264, 1280 × 962, 18 s).
+- **Schlank statt Featurefülle.** Funktionen, die am Einsatzort nicht nutzbar sind (kein Internet), oder die Bedienung verkomplizieren, gehören nicht hinein.
+
+## Was stört
+
+Trage hier Probleme aus dem Betrieb ein, je Zeile eins. Wichtigkeit: hoch, mittel oder niedrig.
+
+| Problem | Wann tritt es auf? | Wichtigkeit |
+| --- | --- | --- |
+| Druckerfehler werden nicht in der UI behandelt -> Am besten mit visuellen Guides zur Fehlerbehebung (Infos zu der Lösung stelle ich dir) | Papier fehlt, Papierkassette nicht richtig eingesetzt, Tintenkassette leer, usw. | Sehr hoch |
+| Scheitert der einmalige Autofokus beim Scharfschalten, bricht die Box mit einem Fehler ab, ohne Hinweis auf die Ursache | Beim Start über den Button auf der ersten Ansicht, z. B. wenn der Objektivdeckel noch aufgesetzt ist | Hoch |
+
+## Wünsche
+
+Trage hier neue Funktionen oder Änderungen ein, die du dir wünschst. Muss: ohne das lohnt sich der Umbau nicht. Kann: schön, aber verzichtbar.
+
+| Wunsch | Warum? | Muss / Kann |
+| --- | --- | --- |
+| Nach dem Start eine kurze Anleitung anzeigen und nur einen Button um die Box scharf zu schalten | Aktuell gibt es zu viele Optionen, und man muss wissen dass dabei der Autofokus ausgelöst wird (sonst Fehler) | Muss |
+| Alle Einstellungen werden nur über den USB Stick abgewickelt | SD-Karte ist Read-Only (das hat sich bewährt), aber es sollen ggf. Änderungen möglich sein | Kann |
+| Hinzufügen eines Hintergrunds für die Fotos, bzw. Ersetzen eines der vier Fotos mit einem vorgegebenen Motiv | Personalisierung für Veranstaltungen | Kann |
+| Animierte Anleitungen nach dem Handbuch: Tintenkassette einsetzen (inkl. Verriegelung entfernen), Papierkassette befüllen und einsetzen, Einschalt-Checkliste (Papierkassette eingesetzt, Drucker eingeschaltet) | Bediener sollen Fehler selbst beheben und die Box selbst vorbereiten können | offen |
+| Anleitungen modular aufbauen und auf dem PC als Vorschau ansehen | Anleitungen gemeinsam optimieren, ohne jedes Mal an die Box zu müssen | offen |
+
+## Rahmenbedingungen
+
+Diese Angaben bestimmen, wie groß der Umbau ausfallen darf.
+
+- Wie oft und wofür ist die Photobox im Einsatz?\
+Mehrmals im Jahr, bei Hochzeiten und Feiern, vor allem ausgeliehen
+- Wann ist der nächste Einsatz, bis zu dem sie sicher laufen muss?\
+Unbekannt
+- Darf Hardware ersetzt oder ergänzt werden, etwa ein neuer Pi, eine zweite SD-Karte, eine Echtzeituhr oder eine andere Kamera?\
+Vielleicht RTC
+- Gibt es am Einsatzort WLAN oder Internet?\
+Nein
+- Wer bedient die Box außer dir, etwa Gäste allein oder Gäste mit Betreuung?\
+Ausleiher, Gäste, etc.
+
+## Bereits bekannte Schwächen
+
+Diese Punkte sind bei der Bestandsaufnahme aufgefallen. Hake ab, was du ebenfalls angehen willst.
+
+- [ ] Falsches Datum nach jedem Neustart: Ohne Hardware-Uhr und wegen des Overlays startet der Pi am 01.08.2020, die Bilder landen im Ordner 2020-08-01.
+- [ ] Logs gehen beim Neustart verloren, weil sie im RAM-Overlay liegen. Fehler lassen sich im Nachhinein nicht untersuchen.
+- [ ] Unbekannte Ereignisse werden in StateMachine.py stillschweigend ignoriert. Das verdeckt eine frühere Absturzursache.
+- [ ] Unklar, welche Pinbelegung gilt: photobooth.cfg oder photobooth.cfg.working. Muss am Gerät geprüft werden.
+- [ ] Weißabgleich ist im Code fest auf Tungsten eingestellt statt über die Konfiguration.
+- [ ] Veraltetes System, Python 3.5 und PyQt5 ohne Updates. Neue Bibliotheken lassen sich kaum noch installieren.
+- [ ] Altlasten auf der SD-Karte: gPhotoBooth, chdkptp, ENV2, das alte Verzeichnis \~/photobooth mit kaputten Rechten und ungesicherte Fotos von 2018/2019.
