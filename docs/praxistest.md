@@ -342,6 +342,28 @@ Befunde und Korrekturen während der Phase:
 - `raspi-config` hatte `/boot/firmware` in der `fstab` schreibgeschützt eingetragen
   (Überbleibsel des Schreibschutz-Tests).
 
+### Abnahme Phase 4: Drucker (28.11.2026)
+
+Alle Geräte echt (`photobox --sim --real camera --real panel --real storage --real printer`).
+Einzelergebnisse in `docs/testplan-drucker.md`.
+
+| Test | Ergebnis |
+| --- | --- |
+| Druck mit Übergabe | Box nach ca. 12 s wieder bereit, Drucker druckt im Hintergrund fertig; ein folgender Druck wartet und geht nicht verloren |
+| Papier leer (02), Kassette fehlt bzw. nicht ganz eingeschoben (03), Tinte leer (06), Tinte fehlt (07) | Fehler 6–15,5 s nach dem Absenden, also vor der Freigabe. Der Drucker hält den Auftrag und **druckt nach der Behebung selbst**; die Box erkennt das und meldet ohne Knopfdruck „Behoben“, kein Doppeldruck |
+| Drucker vor bzw. während des Drucks ausgeschaltet | „Drucker nicht gefunden“, kein Hänger, nach „Erledigt“ genau ein Druck |
+| Druckertausch | Warteschlange folgt der neuen Seriennummer, Druck auf dem zweiten Gerät ok |
+| Beschnitt | links 6 mm, rechts 4 mm, oben 4 mm, unten 3 mm; Collage-Rand 2 mm, Fotos laufen über den Papierrand |
+
+Befunde und Korrekturen während der Phase:
+
+- Der Drucker antwortet während des Drucks gelegentlich nicht auf die Statusabfrage: als
+  „beschäftigt“ gewertet, nicht als „Drucker weg“.
+- „Behaltener Auftrag“ nur nach eigenem Abbruch annehmen; sonst ging ein Testdruck verloren.
+- Selbst weitergedruckter Auftrag: Das Modul beobachtet den Drucker nach einem Druckfehler.
+- Tintenwechsel geht bei eingeschaltetem Drucker (Handbuch, am Gerät bestätigt).
+- Nicht am Gerät getestet: „Papier und Tinte passen nicht“ (kein anderes Format vorhanden).
+
 ### Live-Bild in der Oberfläche
 
 Kamera-Vorschau in einer QML-Oberfläche (Qt 5) im Vollbild, horizontal gespiegelt, darüber ein
