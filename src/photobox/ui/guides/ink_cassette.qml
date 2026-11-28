@@ -21,6 +21,32 @@ Guide {
         }
     }
     Step {
+        title: "Leere Tintenkassette herausnehmen"
+        text: "Die Verriegelung nach oben schieben und die Kassette herausziehen."
+        duration: 6
+        Scene {
+            name: "ink_remove"
+            Layer { image: "printer" }
+            Slide {
+                image: "cassette"
+                axis: [-0.94, -0.33]
+                keys: [[0, -0.45], [1800, -0.45], [3400, 0], [4300, 0.3]]
+                fadeIn: 0
+                to: 4800
+            }
+            Layer { image: "front" }
+            Layer { image: "detail" }
+            Slide {
+                image: "lever"
+                axis: [0, -1]
+                keys: [[0, 0.03], [500, 0.03], [1300, 0]]
+                fadeIn: 0
+            }
+            Layer { image: "arrow_lock"; from: 300; to: 1900 }
+            Layer { image: "arrow_out"; from: 1700; to: 4600 }
+        }
+    }
+    Step {
         title: "Tintenkassette einsetzen"
         text: "In Richtung des Pfeils auf der Kassette einschieben, bis sie vollständig drin ist und einrastet."
         duration: 5.8

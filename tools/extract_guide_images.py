@@ -44,6 +44,7 @@ BLACK = (0.14, 0.12, 0.13)
 WHITE = (1.0, 1.0, 1.0)
 PART_BLUE = (0.58, 0.73, 0.89)  # highlighted part (cover flap, cassette)
 ARROW_BLUE = (0.0, 0.47, 0.76)
+CALLOUT_BLUE = (0.27, 0.58, 0.82)  # outline of a magnified detail
 FLAP_OUTSIDE = (0.55, 0.67, 0.84)  # drawn for the outside of the flap (not in the guide)
 
 # Plain pictures: name -> (page, x, y, width, height) in PDF points, trimmed automatically
@@ -78,10 +79,25 @@ def centre(d):
 
 
 def drawings_in(page, rect) -> list[dict]:
-    """Paths whose centre lies in rect (the guide's pictures are clipped, so their extent
-    may exceed the visible frame)."""
+    """Paths whose centre lies in rect or which are clipped to a frame inside rect (the
+    guide's pictures are clipped, so their extent may exceed the visible frame). Each path keeps its innermost clipping path ("clip"),
+    e.g. the circle of a magnified detail."""
     rect = pymupdf.Rect(rect)
-    return [d for d in page.get_drawings() if rect.contains(centre(d))]
+    clips: dict[int, dict] = {}
+    result = []
+    for d in page.get_drawings(extended=True):
+        if d["type"] == "clip":
+            clips = {lvl: c for lvl, c in clips.items() if lvl < d["level"]}
+            clips[d["level"]] = d
+            continue
+        if d["type"] not in ("f", "s", "fs"):
+            continue
+        outer = [c for lvl, c in clips.items() if lvl < d["level"]]
+        # large outlines may have their centre outside; they are clipped to the picture
+        framed = any(rect.contains(c["scissor"]) for c in outer)
+        if rect.contains(centre(d)) or framed:
+            result.append(dict(d, clip=outer[-1] if outer else None))
+    return result
 
 
 def points(d) -> list[pymupdf.Point]:
@@ -120,41 +136,89 @@ def translation(src: list[dict], dst: list[dict]) -> tuple[float, float]:
     return dx, dy
 
 
+def outline(d, steps: int = 12) -> list[tuple[float, float]]:
+    """Polygon of a path, curves sampled."""
+    pts = []
+    for item in d["items"]:
+        if item[0] == "l":
+            pts += [(item[1].x, item[1].y), (item[2].x, item[2].y)]
+        elif item[0] == "c":
+            p0, p1, p2, p3 = item[1:]
+            for i in range(steps + 1):
+                t = i / steps
+                k = ((1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t ** 2, t ** 3)
+                pts.append((k[0] * p0.x + k[1] * p1.x + k[2] * p2.x + k[3] * p3.x,
+                            k[0] * p0.y + k[1] * p1.y + k[2] * p2.y + k[3] * p3.y))
+        elif item[0] == "re":
+            r = item[1]
+            pts += [(r.x0, r.y0), (r.x1, r.y0), (r.x1, r.y1), (r.x0, r.y1)]
+        elif item[0] == "qu":
+            q = item[1]
+            pts += [(p.x, p.y) for p in (q.ul, q.ur, q.lr, q.ll)]
+    return pts
+
+
+def _draw(shape, d, m) -> None:
+    for item in d["items"]:
+        op, *args = item
+        if op == "l":
+            shape.draw_line(args[0] * m, args[1] * m)
+        elif op == "c":
+            shape.draw_bezier(*(p * m for p in args))
+        elif op == "re":
+            shape.draw_rect(args[0] * m)
+        elif op == "qu":
+            shape.draw_quad(args[0] * m)
+    stroke = "s" in d["type"]
+    cap = d.get("lineCap") or 0
+    shape.finish(fill=d.get("fill") if "f" in d["type"] else None,
+                 color=d.get("color") if stroke else None,
+                 width=d.get("width") or 0 if stroke else 0,
+                 closePath=d.get("closePath", False), even_odd=d.get("even_odd", False),
+                 lineCap=max(cap) if isinstance(cap, (list, tuple)) else cap,
+                 lineJoin=d.get("lineJoin") or 0,
+                 fill_opacity=d.get("fill_opacity") or 1,
+                 stroke_opacity=d.get("stroke_opacity") or 1)
+
+
 def render_paths(page, paths: list[dict], clip, opaque: bool = False,
                  recolour: Callable[[dict], dict] | None = None,
                  shift: tuple[float, float] = (0, 0)) -> Image.Image:
-    """Draw the selected paths on an empty page and render the clip area."""
-    tmp = pymupdf.open()
-    out = tmp.new_page(width=page.rect.width, height=page.rect.height)
-    shape = out.new_shape()
+    """Draw the selected paths on an empty page and render the clip area. Paths keep their
+    clipping paths: consecutive paths with the same clip are rendered together and masked."""
+    clip = pymupdf.Rect(clip)
     m = pymupdf.Matrix(1, 0, 0, 1, *shift)
+    groups: list[tuple[dict | None, list[dict]]] = []
     for d in paths:
-        if recolour:
-            d = recolour(d)
-        for item in d["items"]:
-            op, *args = item
-            if op == "l":
-                shape.draw_line(args[0] * m, args[1] * m)
-            elif op == "c":
-                shape.draw_bezier(*(p * m for p in args))
-            elif op == "re":
-                shape.draw_rect(args[0] * m)
-            elif op == "qu":
-                shape.draw_quad(args[0] * m)
-        stroke = "s" in d["type"]
-        cap = d.get("lineCap") or 0
-        shape.finish(fill=d.get("fill") if "f" in d["type"] else None,
-                     color=d.get("color") if stroke else None,
-                     width=d.get("width") or 0 if stroke else 0,
-                     closePath=d.get("closePath", False), even_odd=d.get("even_odd", False),
-                     lineCap=max(cap) if isinstance(cap, (list, tuple)) else cap,
-                     lineJoin=d.get("lineJoin") or 0,
-                     fill_opacity=d.get("fill_opacity") or 1,
-                     stroke_opacity=d.get("stroke_opacity") or 1)
-    shape.commit()
-    pix = out.get_pixmap(dpi=DPI, clip=pymupdf.Rect(clip), alpha=not opaque)
-    mode = "RGB" if opaque else "RGBA"
-    return Image.frombytes(mode, (pix.width, pix.height), pix.samples)
+        if groups and groups[-1][0] is d.get("clip"):
+            groups[-1][1].append(d)
+        else:
+            groups.append((d.get("clip"), [d]))
+    result = None
+    for clip_path, group in groups:
+        tmp = pymupdf.open()
+        out = tmp.new_page(width=page.rect.width, height=page.rect.height)
+        shape = out.new_shape()
+        for d in group:
+            _draw(shape, recolour(d) if recolour else d, m)
+        shape.commit()
+        pix = out.get_pixmap(dpi=DPI, clip=clip, alpha=True)
+        img = Image.frombytes("RGBA", (pix.width, pix.height), pix.samples)
+        if clip_path is not None:
+            scale = pix.width / clip.width
+            keep = Image.new("L", img.size, 0)
+            ImageDraw.Draw(keep).polygon(
+                [((x + shift[0] - clip.x0) * scale, (y + shift[1] - clip.y0) * scale)
+                 for x, y in outline(clip_path)], fill=255)
+            img.putalpha(ImageChops.multiply(img.getchannel("A"), keep))
+        result = img if result is None else Image.alpha_composite(result, img)
+    if result is None:
+        scale = DPI / 72
+        result = Image.new("RGBA", (round(clip.width * scale), round(clip.height * scale)), (0, 0, 0, 0))
+    if opaque:
+        background = Image.new("RGBA", result.size, "white")
+        result = Image.alpha_composite(background, result).convert("RGB")
+    return result
 
 
 def norm(p, clip) -> list[float]:
@@ -269,7 +333,53 @@ def _hull(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
     return lower[:-1] + upper[:-1]
 
 
+def scene_ink_remove(doc) -> tuple[dict[str, Image.Image], dict]:
+    """Removing the empty cassette (user guide p. 24, step 6): push the lock lever up (shown
+    magnified), then pull the cassette out."""
+    page = doc[23]
+    clip = (10, 162, 138, 285)
+    paths = drawings_in(page, clip)
+    callout = next(d for d in paths if is_stroke(d, CALLOUT_BLUE))
+    # the magnified detail is clipped to a small circle; the picture itself to its frame
+    zoom_clip = next(d["clip"] for d in paths
+                     if d["clip"] is not None and d["clip"]["scissor"].width < 60)
+    zoomed = [d for d in paths if d["clip"] is zoom_clip]
+    main = [d for d in paths if d["clip"] is not zoom_clip and d is not callout]
+
+    def is_arrow(d):
+        return is_fill(d, ARROW_BLUE) or (is_fill(d, WHITE) and is_stroke(d, WHITE))
+
+    def part(group):
+        """The largest blue part of a group and every black or white detail on it."""
+        body = max((d for d in group if is_fill(d, PART_BLUE)),
+                   key=lambda d: d["rect"].width * d["rect"].height)
+        hull = _hull([(p.x, p.y) for p in points(body)])
+        return [d for d in group if d is body or (
+            not is_arrow(d) and not is_fill(d, GREY_FILL) and not is_stroke(d, GREY_LINE)
+            and not is_fill(d, PART_BLUE) and inside_polygon(centre(d), hull))]
+
+    cassette = part(main)
+    lever = part(zoomed)
+    arrow_out = [d for d in main if is_arrow(d)]
+    arrow_lock = [d for d in zoomed if is_arrow(d)]
+    printer = [d for d in main if d not in cassette and d not in arrow_out]
+    detail = [callout] + [d for d in zoomed if d not in lever and d not in arrow_lock]
+    visible = [(18, 285), (18, 228), (30, 220), (52, 211), (52, 162), (138, 162), (138, 285)]
+    back = render_paths(page, printer, clip, opaque=True)
+    layers = {
+        "printer": back,
+        "cassette": render_paths(page, cassette, clip),
+        "front": front(back, clip, visible),
+        "detail": render_paths(page, detail, clip),
+        "lever": render_paths(page, lever, clip),
+        "arrow_lock": render_paths(page, arrow_lock, clip),
+        "arrow_out": render_paths(page, arrow_out, clip),
+    }
+    return layers, {}
+
+
 SCENES = {
+    "ink_remove": scene_ink_remove,
     "ink_flap": scene_ink_flap,
     "ink_insert": scene_ink_insert,
 }

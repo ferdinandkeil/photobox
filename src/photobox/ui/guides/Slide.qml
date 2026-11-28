@@ -8,7 +8,9 @@ Image {
     property string image
     property var axis: [-0.93, -0.368]  // direction of movement (unit vector, drawing coords)
     property var keys: [[0, 0]]
-    property real fadeIn: 400
+    property real fadeIn: 400  // ms at the start of the step; 0 = visible at once
+    property real to: 1e9  // faded out over `fade` ms before this time
+    property real fade: 500
 
     readonly property real t: parent.time
     readonly property real offset: at(t)
@@ -29,7 +31,7 @@ Image {
     source: parent.name ? guideAssets + "/" + parent.name + "/" + image + ".png" : ""
     smooth: true
     mipmap: true
-    opacity: Math.min(1, t / fadeIn)
+    opacity: Math.max(0, Math.min(1, fadeIn > 0 ? t / fadeIn : 1, (to - t) / fade))
     transform: Translate {
         x: -slide.axis[0] * slide.offset * slide.width
         y: -slide.axis[1] * slide.offset * slide.width
