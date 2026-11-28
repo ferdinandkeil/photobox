@@ -9,6 +9,19 @@ echten Geräten starten (`photobox --sim --real camera --real panel --real stora
 
 Benötigt: Papier, eine volle und möglichst eine leere Tintenkassette, ggf. Papier im falschen Format.
 
+## 0. Ohne Nutzer erledigt (28.11.2026, Drucker eingeschaltet)
+
+| Test | Ergebnis |
+| --- | --- |
+| Hilfsskript `detect` / `status` am Gerät | ok (`state=Idle`, `media=P`) |
+| Warteschlange `photobox` vom Modul angelegt | ok, Prüfung „bereit“ nach 2,1 s |
+| Zwei Durchgänge mit Druck direkt hintereinander | ok: Druck 1 nach 11,6 s übergeben, Box bereit, im Hintergrund nach weiteren ~45 s fertig; Druck 2 wartete ~29 s auf Druck 1 und wurde dann normal gedruckt |
+| Statusabfrage während des Druckens | **antwortet gelegentlich nicht** („Unable to attach to printer!“) → als „beschäftigt“ werten, nicht als „Drucker weg“ (korrigiert) |
+| Drucker beschäftigt ohne vorherigen Fehler | wurde fälschlich als „behaltener Auftrag“ gewertet, Testdruck verschluckt → korrigiert: nur nach eigenem Abbruch |
+| Testmuster Beschnitt (Collage-Format, Rahmen 2/4/6/8 mm, mm-Skalen) | gedruckt, **Auswertung durch den Nutzer offen** |
+
+Im Ausgabefach: 3 Fotodrucke aus den Durchgängen und 1 Testmuster.
+
 ## 1. Grundfunktion
 
 - [ ] Drucker eingeschaltet, Box startet: Warteschlange `photobox` wird angelegt, „Bereit“
