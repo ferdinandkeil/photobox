@@ -323,7 +323,7 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 220; height: 220
                     property real progress: 0
-                    NumberAnimation on progress { from: 0; to: 1; duration: 450; easing.type: Easing.OutCubic }
+                    NumberAnimation on progress { from: 0; to: 1; duration: 800; easing.type: Easing.OutCubic }
                     onProgressChanged: requestPaint()
                     onPaint: {
                         var ctx = getContext("2d")
