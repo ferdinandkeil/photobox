@@ -1,38 +1,49 @@
-// Guide: insert a new ink cassette (SELPHY CP1300). The cassette can be changed while the
-// printer is on; afterwards it continues printing by itself.
+// Guide: insert the ink cassette (SELPHY CP1300, user guide p. 16). The cassette can be
+// changed while the printer is on; afterwards it continues printing by itself.
 import QtQuick 2.15
 
 Guide {
     Step {
         title: "Format der Tintenkassette prüfen"
-        text: "Auf dem Etikett muss Postkarte stehen, passend zum Papier."
-        Picture {
-            name: "ink_cassette"
+        text: "Das Formatetikett muss zum Papier passen: Postkarte."
+        duration: 4.5
+        Picture { name: "ink_cassette" }
+    }
+    Step {
+        title: "Abdeckung des Tintenkassettenfachs öffnen"
+        text: "Die Klappe an der rechten Geräteseite nach unten aufklappen."
+        duration: 3.8
+        Scene {
+            name: "ink_flap"
+            Layer { image: "printer" }
+            Flap { from: 0; to: 90 }
+            Layer { image: "arrow_open"; from: 250; to: 3400 }
         }
     }
     Step {
-        title: "Klappe an der rechten Seite öffnen"
-        text: "Die Klappe nach unten aufklappen. Eine leere Kassette herausziehen."
-        Picture {
-            name: "ink_open"
-            Arrow { fromX: 0.70; fromY: 0.30; toX: 0.82; toY: 0.66 }
-        }
-    }
-    Step {
-        title: "Neue Tintenkassette einschieben"
-        text: "In Pfeilrichtung einschieben, bis sie einrastet."
-        duration: 6
-        Picture {
+        title: "Tintenkassette einsetzen"
+        text: "In Richtung des Pfeils auf der Kassette einschieben, bis sie vollständig drin ist und einrastet."
+        duration: 5.8
+        Scene {
             name: "ink_insert"
-            Arrow { fromX: 1.0; fromY: 0.95; toX: 0.84; toY: 0.84 }
+            Layer { image: "printer" }
+            Slide {
+                image: "cassette"
+                keys: [[0, 0.41], [500, 0.41], [1800, 0], [2200, 0], [3900, -0.41]]
+            }
+            Layer { image: "front" }
+            Layer { image: "arrow"; from: 300; to: 3000 }
         }
     }
     Step {
-        title: "Klappe schließen"
+        title: "Abdeckung schließen"
         text: "Klappe hochklappen, bis sie anliegt. Der Drucker druckt dann von selbst weiter."
-        Picture {
-            name: "ink_close"
-            Arrow { fromX: 0.80; fromY: 0.80; toX: 0.73; toY: 0.42 }
+        duration: 4.2
+        Scene {
+            name: "ink_flap"
+            Layer { image: "printer" }
+            Flap { from: 90; to: 0 }
+            Layer { image: "arrow_close"; from: 250; to: 3400 }
         }
     }
 }

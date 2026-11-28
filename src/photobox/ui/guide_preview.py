@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from photobox.core.errors import CATALOG
-from photobox.ui.guide_files import GUIDES_DIR, assets_dir, guide_names, guide_path
+from photobox.ui.guide_files import GUIDES_DIR, assets_dir, guide_names, guide_path, scenes
 
 QML_FILE = Path(__file__).parent / "qml" / "GuidePreview.qml"
 
@@ -95,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     ctx = engine.rootContext()
     ctx.setContextProperty("preview", preview)
     ctx.setContextProperty("guideAssets", QUrl.fromLocalFile(str(assets_dir())).toString())
+    ctx.setContextProperty("guideScenes", scenes())
     engine.load(QUrl.fromLocalFile(str(QML_FILE)))
     if not engine.rootObjects():
         return 1

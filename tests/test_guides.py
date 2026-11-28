@@ -26,6 +26,7 @@ def engine():
     app = QGuiApplication.instance() or QGuiApplication(["test"])  # noqa: F841
     eng = QQmlEngine()
     eng.rootContext().setContextProperty("guideAssets", "file:///nonexistent")
+    eng.rootContext().setContextProperty("guideScenes", {})
     yield eng
 
 

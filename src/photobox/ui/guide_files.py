@@ -7,6 +7,7 @@ into `assets/guides/`. PHOTOBOX_GUIDE_ASSETS overrides that location.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -28,3 +29,14 @@ def guide_path(name: str) -> Path | None:
 
 def guide_names() -> list[str]:
     return sorted(p.stem for p in GUIDES_DIR.glob("*.qml") if p.stem[0].islower())
+
+
+def scenes() -> dict[str, dict]:
+    """Geometry of the layered scenes (`<name>.json` written by the extraction script)."""
+    result = {}
+    for path in sorted(assets_dir().glob("*.json")):
+        try:
+            result[path.stem] = json.loads(path.read_text())
+        except (OSError, ValueError):
+            pass  # a broken file only costs the animation, the guide shows a placeholder
+    return result

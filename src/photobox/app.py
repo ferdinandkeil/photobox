@@ -60,7 +60,7 @@ class SimApp:
         from photobox.devices.sim.devices import SimCamera, SimPanel, SimPrinter, SimStorage
         from photobox.devices.sim.faults import FaultSwitch
         from photobox.ui.bridge import Bridge, JpegProvider
-        from photobox.ui.guide_files import assets_dir
+        from photobox.ui.guide_files import assets_dir, scenes
         from photobox.ui.qt_adapters import EventPump, QtScheduler, ThreadAssembler
         from photobox.ui.sim_control import SimControl
 
@@ -119,6 +119,7 @@ class SimApp:
         ctx.setContextProperty("bridge", self.bridge)
         ctx.setContextProperty("simControl", self.sim_control)
         ctx.setContextProperty("guideAssets", QUrl.fromLocalFile(str(assets_dir())).toString())
+        ctx.setContextProperty("guideScenes", scenes())
         self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
         self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "SimControl.qml")))
         if len(self.engine.rootObjects()) < 2:
