@@ -59,8 +59,8 @@ erste fertig ist, und darf nicht verloren gehen.
 ## 4. Layout
 
 - [x] Collage mit Testmuster drucken, Beschnitt an allen Kanten messen (siehe Abschnitt 0)
-- [x] Sicherheitsrand der Collage festgelegt: links/rechts 5 mm (59 px), oben/unten 4 mm (47 px).
-      Bewusst fast randlos; links kann etwa 1 mm Bild abgeschnitten werden.
+- [x] Rand der Collage festgelegt: 2 mm rundum (24 px), bewusst über den Papierrand, damit nie
+      schmale weiße Streifen entstehen; je nach Kante gehen 1 bis 4 mm Bild verloren.
 
 ## 5. Offen für Phase 7
 

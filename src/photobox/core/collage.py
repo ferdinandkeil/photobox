@@ -12,9 +12,10 @@ from PIL import Image, ImageOps
 # Native print size of the SELPHY CP1300 postcard incl. overscan, landscape, 300 dpi
 PRINT_SIZE = (1872, 1248)
 # Margin at 300 dpi, set after a test print on the CP1300 (crop measured: left 6 mm, right 4 mm,
-# top 4 mm, bottom 3 mm). Chosen near-borderless: about 1 mm of the left photos may be cut off.
-MARGIN_X = 59  # px, 5 mm left and right
-MARGIN_Y = 47  # px, 4 mm top and bottom
+# top 4 mm, bottom 3 mm). The margin is smaller than the smallest crop on purpose: the photos
+# always bleed over the paper edge, so feed tolerance never leaves thin white strips.
+MARGIN_X = 24  # px, 2 mm left and right
+MARGIN_Y = 24  # px, 2 mm top and bottom
 GAP = 24  # px between photos
 
 
