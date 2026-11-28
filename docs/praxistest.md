@@ -106,19 +106,26 @@ Python-Umgebung mit pip ist nicht nötig.
 | Live-View (python3-gphoto2) | 16 fps bei 768 × 512 |
 | Serie: 20 × Live-View, Autofokus, Aufnahme, Download | 20/20 ok, je 1,2–1,6 s |
 | Objektivdeckel aufgesetzt | `autofocusdrive` meldet **keinen Fehler** (0,3 s). Das Auslösen scheitert nach 2,3 s mit `[-1] Unspecified error`. Live-View läuft danach weiter, die Kamera hängt sich nicht auf |
-| Blatt Papier dicht vor dem Objektiv | `autofocusdrive` meldet „OK“ (0,1 s), die Kamera **löst trotzdem aus**, das Bild ist völlig unscharf |
+| Blatt Papier dicht vor dem Objektiv | `autofocusdrive` meldet „OK“ (0,1 s), die Kamera **löst trotzdem aus**, das Bild ist völlig unscharf. **Nicht belastbar:** Vor dem Autofokus lief die Live-Vorschau, der Autofokus wurde dadurch vermutlich ignoriert (siehe unten). Neu testen |
 | Normales Motiv danach | ok, ohne Neustart der Kamera |
-| Live-View-Bilder | Die ersten 4 bis 7 Bilder nach dem Verbinden sind manchmal nicht lesbar |
+| Live-View-Bilder | alle lesbar. Ein früherer Befund „erste Bilder unlesbar“ war ein Fehler im Testcode: Das `CameraFile`-Objekt muss gehalten werden, solange die Daten gelesen werden |
+| Autofokus **während** der Live-Vorschau | wirkungslos: `autofocusdrive` kehrt sofort zurück (0,0 s), die Schärfe ändert sich nicht |
+| Autofokus **ohne** Live-Vorschau | stellt wirklich scharf (0,8–1,1 s), danach ist auch das Live-Bild scharf |
+| Prozess stürzt mitten in der Live-Vorschau ab | Kamera hängt: `PTP Timeout` bei jedem Befehl, keine Live-Bilder. Ein USB-Reset (`usbreset`) hilft **nicht**, erst Aus- und Einschalten der Kamera |
 
 Die befürchteten Probleme mit neueren libgphoto2-Versionen treten bei den genutzten
 Einstellungen nicht auf.
 
-**Folgerung für das Design:** Die Kamera meldet nicht zuverlässig, ob sie scharfstellen
-konnte. Mit Deckel löst sie nicht aus, mit Blatt schon (unscharf). Eine Prüfung des
-Live-View-Bilds vor der Aufnahme erkennt beide Fälle, zum Beispiel über Helligkeit und
-Kontrast. Gemessen: Kontrast (Standardabweichung der Helligkeit) normal 56,7, Blatt 12,7.
-Für die Schärfe braucht es ein besseres Maß als den einfachen Kantenfilter, der hier
-keine Trennung ergab.
+**Folgerung für das Design:**
+- **Scharfstellen nur mit beendeter Live-Vorschau.** Die Software muss die Vorschau anhalten,
+  fokussieren und neu starten. Ob die Kamera wirklich scharfgestellt hat, lässt sich an der
+  Dauer und an der Schärfe des Live-Bilds danach ablesen.
+- Die Kamera meldet nicht zuverlässig, ob sie scharfstellen konnte. Mit Deckel löst sie nicht
+  aus. Eine Prüfung des Live-View-Bilds vor der Aufnahme kann Deckel und Fehlfokus erkennen,
+  zum Beispiel über Helligkeit, Kontrast und ein Schärfemaß (Laplace-Filter). Gemessen:
+  Kontrast (Standardabweichung der Helligkeit) normal 56,7, Blatt 12,7.
+- **Die Kameraverbindung muss auch bei Fehlern sauber beendet werden.** Hängt die Kamera trotzdem,
+  zeigt die Box die Anleitung „Kamera aus- und wieder einschalten“.
 
 ### Drucker (SELPHY CP1300)
 
@@ -218,6 +225,21 @@ Qt 6 Multimedia nur den FFmpeg-Unterbau, keinen GStreamer-Unterbau.
 - Auf dem Pi 3 muss es **Qt 5** sein, wenn Video gebraucht wird. Ein Pi 4 oder 5
   (OpenGL ES 3.1) würde Qt 6 vermutlich ermöglichen, das ist nicht getestet.
 - Der Mauszeiger ist auf dem Bildschirm sichtbar. Er muss in der Box ausgeblendet werden.
+
+### Live-Bild in der Oberfläche
+
+Kamera-Vorschau in einer QML-Oberfläche (Qt 5) im Vollbild, horizontal gespiegelt, darüber ein
+animierter Countdown. Vorschaubilder holt ein eigener Python-Thread, dekodiert werden sie mit
+`QImage.fromData` (C++).
+
+| Variante | Ergebnis |
+| --- | --- |
+| **`QQuickImageProvider`**, QML-`Image` fordert jedes neue Bild an | **16–17,6 Bilder/s von der Kamera, alle angezeigt. Oberfläche konstant 72–75 fps** (volle Bildwiederholrate). CPU 45–64 % eines Kerns, System zu ca. 70 % frei. Subjektiv: flüssig, kein Ruckeln, wenig Verzögerung, bei korrektem Fokus scharf genug |
+| Eigenes `QQuickItem` mit Textur (`QSGSimpleTextureNode`) | **Absturz** (Segmentation fault) in PyQt5. Nicht weiter verfolgt |
+
+**Folgerung:** Das Live-Bild läuft über einen Image Provider. Die Kamera liefert höchstens
+etwa 17 Bilder/s, mehr ist nicht nötig. Die Unschärfe im ersten Durchgang lag am Fokus,
+nicht an der Anzeige (siehe Kamera).
 
 ### Schreibschutz (Bordmittel von Raspberry Pi OS)
 
