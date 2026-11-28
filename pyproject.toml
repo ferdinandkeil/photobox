@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photobox"
+version = "0.1.0"
+description = "Software für eine Fotobox mit Raspberry Pi, Canon EOS und SELPHY-Drucker"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.13"
+# Auf dem Raspberry Pi kommen alle Abhängigkeiten als Systempakete (siehe system/),
+# auf dem PC aus der Conda-Umgebung (environment.yml). Deshalb hier keine Pflichtabhängigkeiten.
+dependencies = []
+
+[project.scripts]
+photobox = "photobox.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+photobox = ["ui/qml/*.qml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
