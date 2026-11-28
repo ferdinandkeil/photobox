@@ -18,7 +18,7 @@ from enum import Enum
 from .config import Config
 from .errors import UNKNOWN_ID, Action, ErrorInfo, lookup
 from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone, DeviceFailed,
-                     DeviceReady, Event, PrintDone, TimerExpired)
+                     DeviceReady, Event, PrintDone, SaveDone, TimerExpired)
 from .ports import Assembler, Camera, Panel, Printer, Scheduler, Storage
 
 log = logging.getLogger(__name__)
@@ -50,6 +50,7 @@ class Resume(Enum):
     NONE = "none"  # back to ready
     SESSION = "session"  # next photo of the running session
     ASSEMBLY = "assembly"
+    SAVE = "save"
     RESULT = "result"
     PRINT = "print"
 
@@ -58,6 +59,7 @@ _RESUME_FROM = {
     "countdown": Resume.SESSION,
     "capturing": Resume.SESSION,
     "assembling": Resume.ASSEMBLY,
+    "saving": Resume.SAVE,
     "result": Resume.RESULT,
     "printing": Resume.PRINT,
 }
@@ -69,6 +71,7 @@ class State(Enum):
     COUNTDOWN = "countdown"
     CAPTURING = "capturing"
     ASSEMBLING = "assembling"
+    SAVING = "saving"
     RESULT = "result"
     PRINTING = "printing"
     ERROR = "error"
@@ -102,6 +105,7 @@ class Flow:
     def __init__(self, config: Config, camera: Camera, printer: Printer, storage: Storage,
                  panel: Panel, scheduler: Scheduler, assembler: Assembler):
         self._cfg = config.flow
+        self._flash = config.flash
         self._camera = camera
         self._printer = printer
         self._storage = storage
@@ -209,7 +213,6 @@ class Flow:
         if isinstance(ev, CaptureDone) and ev.index == len(self._images):
             self._fixing = None  # a successful step: earlier fixes are confirmed
             self._images.append(ev.image)
-            self._panel.set_flash(0.0)
             if len(self._images) < self._cfg.shots:
                 self._enter_countdown(self._cfg.countdown_next)
             else:
@@ -222,10 +225,20 @@ class Flow:
     def _on_assembling(self, ev: Event) -> bool:
         if isinstance(ev, AssemblyDone):
             self._fixing = None
-            self._enter_result(ev.image)
+            self._collage = ev.image
+            self._enter_saving()
             return True
         if isinstance(ev, AssemblyFailed):
             self._enter_error(lookup("photo.assembly_failed"), ev.detail)
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True
+        return self._device_failure(ev)
+
+    def _on_saving(self, ev: Event) -> bool:
+        if isinstance(ev, SaveDone):
+            self._fixing = None
+            self._enter_result(self._collage)
             return True
         if isinstance(ev, ButtonPressed):
             return True
@@ -270,7 +283,7 @@ class Flow:
                 self._enter_checking()
             return True
         if isinstance(ev, (DeviceFailed, DeviceReady, TimerExpired, CaptureDone, PrintDone,
-                           AssemblyDone, AssemblyFailed)):
+                           AssemblyDone, AssemblyFailed, SaveDone)):
             return True  # late results are irrelevant; only the operator's confirmation counts
         return False
 
@@ -319,7 +332,6 @@ class Flow:
     def _enter_checking(self) -> None:
         self._pending = set(DEVICES)
         self._set(State.CHECKING, labels=())
-        self._panel.set_flash(0.0)
         self._storage.check()
         self._camera.check()
         self._printer.check()
@@ -346,17 +358,19 @@ class Flow:
     def _enter_countdown(self, seconds: int) -> None:
         self._set(State.COUNTDOWN, countdown=seconds, shot=len(self._images),
                   labels=((BTN_CANCEL, LABEL_CANCEL),))
-        self._panel.set_flash(0.2)
         self._scheduler.start(TIMER_TICK, 1.0, repeat=True)
 
     def _enter_capturing(self) -> None:
         self._set(State.CAPTURING, countdown=0, labels=())
-        self._panel.set_flash(1.0)
         self._camera.capture(len(self._images))
 
     def _enter_assembling(self) -> None:
         self._set(State.ASSEMBLING, shot=len(self._images), labels=())
         self._assembler.assemble(list(self._images))
+
+    def _enter_saving(self) -> None:
+        self._set(State.SAVING, labels=())
+        self._storage.save(list(self._images), self._collage)
 
     def _enter_result(self, collage: bytes) -> None:
         self._collage = collage
@@ -378,7 +392,6 @@ class Flow:
         self._scheduler.cancel(TIMER_TICK)
         self._scheduler.cancel(TIMER_RESULT)
         self._scheduler.cancel(TIMER_FIXED)
-        self._panel.set_flash(0.0)
         labels = []
         if Action.CANCEL in info.actions:
             labels.append((BTN_CANCEL, LABEL_CANCEL))
@@ -397,6 +410,8 @@ class Flow:
             self._enter_countdown(self._cfg.countdown_first if first else self._cfg.countdown_next)
         elif resume == Resume.ASSEMBLY:
             self._enter_assembling()
+        elif resume == Resume.SAVE and self._collage is not None:
+            self._enter_saving()
         elif resume in (Resume.RESULT, Resume.PRINT) and self._collage is not None:
             if resume == Resume.PRINT:
                 self._enter_printing()
@@ -420,6 +435,9 @@ class Flow:
         if old != state:
             log.info("state %s -> %s", old.value, state.value)
         self._panel.set_lights(self._snap.lights)
+        # Light level depends only on the state
+        self._panel.set_flash({State.CAPTURING: self._flash.capture,
+                               State.COUNTDOWN: self._flash.preview}.get(state, self._flash.idle))
         self._notify()
 
     def _update(self, **changes) -> None:

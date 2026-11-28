@@ -122,6 +122,8 @@ Die Box kann jetzt alles, was die alte konnte.
 - Einheitliche Gestaltung, große Schrift, Hinweise, welche Knöpfe gerade leuchten und was sie tun
 - Rückkehr in den Bereitschaftszustand nach Untätigkeit
 - Mauszeiger ausblenden, unabhängig von der Bildschirmauflösung
+- Prüfen: Collage schon während des Speicherns anzeigen (Speichern dauert auf dem
+  vorhandenen Stick ca. 5 s)
 
 **Abnahme:** Ein Durchgang ist für Gäste ohne Erklärung bedienbar (Test mit einer unbeteiligten Person).
 
@@ -130,8 +132,11 @@ Die Box kann jetzt alles, was die alte konnte.
 **Ziel:** Eine reproduzierbar installierte, schreibgeschützte Box, freigegeben für den Einsatz.
 
 - `system/install.sh`: Pakete, Rechte, Hilfsskript und sudoers, `ipp-usb`-Sperre, CUPS,
-  `config.txt` (Blitz-Pin beim Booten auf „low“), systemd-User-Dienst mit Neustart, Schreibschutz
-  als letzter Schritt. Wiederholbar ausführbar
+  Polkit-Regel für den USB-Stick (`system/polkit/`), `config.txt` mit
+  `dtoverlay=pwm,pin=18,func=2` (Hardware-PWM für den Blitz, Pin nach dem Booten „low“),
+  systemd-User-Dienst mit Neustart, Schreibschutz als letzter Schritt. Wiederholbar ausführbar.
+  Achtung: `raspi-config` setzt beim Schreibschutz auch `/boot/firmware` in der `fstab` auf `ro`;
+  Änderungen an `config.txt` danach nur mit `mount -o remount,rw /boot/firmware`
 - Installation auf einer frisch geflashten Karte nach Anleitung im Repo
 - Dauertest am Gerät: mehrere hundert Durchgänge mit Druck in Stichproben, Stromausfall-Test
   (Stecker ziehen in verschiedenen Zuständen), Neustart der Software nach erzwungenem Absturz

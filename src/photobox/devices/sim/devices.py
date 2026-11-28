@@ -18,7 +18,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from photobox.core.events import CaptureDone, DeviceFailed, DeviceReady, PrintDone
+from photobox.core import dcf
+from photobox.core.events import CaptureDone, DeviceFailed, DeviceReady, PrintDone, SaveDone
 from photobox.core.ports import Camera, EventSink, Panel, PreviewSource, Printer, Storage
 
 from .faults import FaultSwitch
@@ -181,6 +182,8 @@ class SimPrinter(Printer):
 
 
 class SimStorage(Storage):
+    """A directory as USB stick, with real DCF storage."""
+
     def __init__(self, sink: EventSink, faults: FaultSwitch, stick_dir: Path, delay: float = 0.2):
         self._sink = sink
         self._faults = faults
@@ -195,7 +198,30 @@ class SimStorage(Storage):
             elif not self._writable():
                 self._sink(DeviceFailed("storage", "storage.readonly", f"{self._dir} not writable"))
             else:
+                try:
+                    dcf.check_room(self._dir)
+                except dcf.StorageFull as exc:
+                    self._sink(DeviceFailed("storage", "storage.full", str(exc)))
+                    return
                 self._sink(DeviceReady("storage"))
+        _later(self._delay, done)
+
+    def save(self, photos: list[bytes], collage: bytes) -> None:
+        def done():
+            fault = self._faults.first_active("storage")
+            if fault:
+                self._sink(DeviceFailed("storage", fault, "simulated during save"))
+                return
+            try:
+                paths = dcf.save_session(self._dir, photos, collage)
+            except dcf.StorageFull as exc:
+                self._sink(DeviceFailed("storage", "storage.full", str(exc)))
+                return
+            except OSError as exc:
+                self._sink(DeviceFailed("storage", "storage.readonly", str(exc)))
+                return
+            log.info("session saved: %s … %s", paths[0].name, paths[-1].name)
+            self._sink(SaveDone(int(paths[0].stem[-4:])))
         _later(self._delay, done)
 
     def config_dir(self) -> Path | None:

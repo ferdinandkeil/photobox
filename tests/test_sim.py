@@ -3,7 +3,7 @@ import io
 from PIL import Image
 
 from photobox.core.collage import PRINT_SIZE, compose
-from photobox.core.events import CaptureDone, DeviceFailed, DeviceReady, PrintDone
+from photobox.core.events import CaptureDone, DeviceFailed, DeviceReady, PrintDone, SaveDone
 from photobox.devices.sim.devices import SimCamera, SimPrinter, SimStorage
 from photobox.devices.sim.faults import SIM_FAULTS, FaultSwitch
 
@@ -55,6 +55,13 @@ def test_storage_missing_and_config_dir(tmp_path):
     storage.check()
     assert events[-1].error_id == "storage.missing"
     assert storage.config_dir() is None
+
+
+def test_storage_saves_dcf(tmp_path):
+    storage, events, _ = make(SimStorage, tmp_path)
+    storage.save([b"a", b"b", b"c", b"d"], b"collage")
+    assert events == [SaveDone(1)]
+    assert (tmp_path / "DCIM" / "100PHOTO" / "PBOX0005.JPG").read_bytes() == b"collage"
 
 
 def test_all_sim_faults_exist_in_catalog():

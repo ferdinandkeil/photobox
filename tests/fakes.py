@@ -40,6 +40,9 @@ class FakeStorage(Storage):
     def check(self):
         self.calls.append(("check",))
 
+    def save(self, photos, collage):
+        self.calls.append(("save", len(photos), collage))
+
     def config_dir(self):
         return None
 

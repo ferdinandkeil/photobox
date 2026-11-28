@@ -55,3 +55,10 @@ def test_unknown_entries_are_reported(tmp_path):
     assert result.config == Config()
     # lose (not a section), flow.foo (unknown), [bar] (unknown)
     assert len(result.warnings) == 3
+
+
+def test_float_values_accept_ints(tmp_path):
+    write(tmp_path, "[flash]\nidle = 0\ncapture = 1\n")
+    result = load_config(tmp_path)
+    assert result.config.flash.idle == 0.0 and result.config.flash.capture == 1.0
+    assert result.warnings == []

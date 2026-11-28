@@ -48,5 +48,10 @@ class AssemblyFailed(Event):
 
 
 @dataclass(frozen=True)
+class SaveDone(Event):
+    first_number: int  # DCF number of the first file of the session
+
+
+@dataclass(frozen=True)
 class PrintDone(Event):
     pass

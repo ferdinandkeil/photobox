@@ -1,0 +1,11 @@
+// Photobox: allow the photobox user to mount USB sticks without a desktop session.
+// Without this rule polkit only allows mounting from an active local desktop session,
+// which does not exist in the kiosk setup (photobox runs as a systemd user service).
+// Installed to /etc/polkit-1/rules.d/ by system/install.sh.
+polkit.addRule(function (action, subject) {
+    if (subject.user == "pi" &&
+        (action.id == "org.freedesktop.udisks2.filesystem-mount" ||
+         action.id == "org.freedesktop.udisks2.filesystem-mount-other-seat")) {
+        return polkit.Result.YES;
+    }
+});

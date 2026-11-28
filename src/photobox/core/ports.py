@@ -58,7 +58,12 @@ class Printer(ABC):
 class Storage(ABC):
     @abstractmethod
     def check(self) -> None:
-        """Check the stick → DeviceReady / DeviceFailed("storage", …)."""
+        """Check the stick (present, writable, room for a session)
+        → DeviceReady / DeviceFailed("storage", …)."""
+
+    @abstractmethod
+    def save(self, photos: list[bytes], collage: bytes) -> None:
+        """Store one session (DCF) → SaveDone / DeviceFailed("storage", …)."""
 
     @abstractmethod
     def config_dir(self) -> Path | None:

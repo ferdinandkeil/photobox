@@ -18,7 +18,7 @@ log = logging.getLogger("photobox")
 QML_DIR = Path(__file__).parent / "ui" / "qml"
 
 # Devices that already have a real implementation (the others are simulated)
-REAL_DEVICES = {"camera"}
+REAL_DEVICES = {"camera", "panel", "storage"}
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -69,7 +69,11 @@ class SimApp:
 
         self.pump = EventPump(parent)
         self.faults = FaultSwitch()
-        self.storage = SimStorage(self.pump.post, self.faults, stick_dir, delay=timing.device)
+        if "storage" in real:
+            from photobox.devices.real.storage import StickStorage
+            self.storage = StickStorage(self.pump.post)
+        else:
+            self.storage = SimStorage(self.pump.post, self.faults, stick_dir, delay=timing.device)
 
         config_dir = self.storage.config_dir()
         if with_logging:
@@ -90,7 +94,11 @@ class SimApp:
                                     preview_fps=timing.preview_fps)
         self.printer = SimPrinter(self.pump.post, self.faults, data_dir / "printer",
                                   delay=timing.device, print_seconds=timing.print_seconds)
-        self.panel = SimPanel()
+        if "panel" in real:
+            from photobox.devices.real.panel import GpioPanel
+            self.panel = GpioPanel(self.pump.post)
+        else:
+            self.panel = SimPanel()
         self.flow = Flow(loaded.config, self.camera, self.printer, self.storage, self.panel,
                          QtScheduler(self.pump.post, parent), ThreadAssembler(self.pump.post))
         self.pump.connect_handler(self.flow.handle)
@@ -125,6 +133,8 @@ class SimApp:
         self.camera.close()
         self.printer.close()
         self.panel.close()
+        if hasattr(self.storage, "close"):
+            self.storage.close()
 
 
 def main(argv: list[str] | None = None) -> int:
