@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Lokale Test- und Laufzeitartefakte (nie committen)
+*.log
+/tmp/
+/testausgabe/
+*.jpg
+*.JPG
+*.png
+!assets/**/*.png
+*.mp4
+!assets/**/*.mp4
+
+# Editor
+*.swp
+*~
+.vscode/
+.idea/
