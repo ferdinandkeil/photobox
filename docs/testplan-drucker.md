@@ -18,7 +18,7 @@ Benötigt: Papier, eine volle und möglichst eine leere Tintenkassette, ggf. Pap
 | Zwei Durchgänge mit Druck direkt hintereinander | ok: Druck 1 nach 11,6 s übergeben, Box bereit, im Hintergrund nach weiteren ~45 s fertig; Druck 2 wartete ~29 s auf Druck 1 und wurde dann normal gedruckt |
 | Statusabfrage während des Druckens | **antwortet gelegentlich nicht** („Unable to attach to printer!“) → als „beschäftigt“ werten, nicht als „Drucker weg“ (korrigiert) |
 | Drucker beschäftigt ohne vorherigen Fehler | wurde fälschlich als „behaltener Auftrag“ gewertet, Testdruck verschluckt → korrigiert: nur nach eigenem Abbruch |
-| Testmuster Beschnitt (Collage-Format, Rahmen 2/4/6/8 mm, mm-Skalen) | gedruckt, **Auswertung durch den Nutzer offen** |
+| Testmuster Beschnitt (Collage-Format, Rahmen 2/4/6/8 mm, mm-Skalen) | gedruckt; Beschnitt links 6 mm, rechts 4 mm, oben 4 mm, unten 3 mm (Bildkanten der Collage) |
 
 Im Ausgabefach: 3 Fotodrucke aus den Durchgängen und 1 Testmuster.
 
@@ -58,8 +58,9 @@ erste fertig ist, und darf nicht verloren gehen.
 
 ## 4. Layout
 
-- [ ] Collage mit Testmuster drucken, Beschnitt an allen Kanten messen
-- [ ] Sicherheitsrand der Collage festlegen (vorläufig 6 mm = 72 px)
+- [x] Collage mit Testmuster drucken, Beschnitt an allen Kanten messen (siehe Abschnitt 0)
+- [x] Sicherheitsrand der Collage festgelegt: links/rechts 5 mm (59 px), oben/unten 4 mm (47 px).
+      Bewusst fast randlos; links kann etwa 1 mm Bild abgeschnitten werden.
 
 ## 5. Offen für Phase 7
 
