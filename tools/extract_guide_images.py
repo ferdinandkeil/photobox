@@ -504,7 +504,45 @@ def scene_paper_cover(doc):
     }, hinge_geometry(body, clip)
 
 
+def scene_split(doc, page: int, clip, **layers: Callable[[dict], bool]):
+    """A picture split by colour: one layer per predicate, the rest as opaque "base"."""
+    pg = doc[page - 1]
+    paths = drawings_in(pg, clip)
+    groups, taken = {}, set()
+    for name, test in layers.items():  # in order: a path belongs to the first match
+        groups[name] = [d for d in paths if id(d) not in taken and test(d)]
+        taken |= {id(d) for d in groups[name]}
+    out = {"base": render_paths(pg, [d for d in paths if id(d) not in taken], clip, opaque=True)}
+    out.update({name: render_paths(pg, group, clip) for name, group in groups.items()})
+    return out, {}
+
+
+def arrow_like(d) -> bool:
+    """Arrows incl. their white halo and grey shadow."""
+    return (is_fill(d, ARROW_BLUE) or (is_fill(d, WHITE) and is_stroke(d, WHITE))
+            or (is_stroke(d, WHITE) and "f" not in d["type"]) or is_fill(d, (0.74, 0.74, 0.75)))
+
+
+def scene_power_outlet(doc):
+    """Power adapter and wall outlet (user guide p. 20, step 2)."""
+    return scene_split(doc, 20, (10, 138, 140, 205), arrow=arrow_like)
+
+
+def scene_power_on(doc):
+    """Holding the power button until "Canon" appears (user guide p. 20, step 3)."""
+    return scene_split(
+        doc, 20, (10, 212, 140, 300),
+        # the arrow at the power button, with its white halo
+        arrow=lambda d: arrow_like(d) or (is_fill(d, WHITE) and d["rect"].x1 < 40),
+        frame=lambda d: is_stroke(d, ARROW_BLUE),
+        screen=lambda d: (is_fill(d, BLACK) and d["rect"].width > 10)
+        or (d["type"] == "f" and is_fill(d, WHITE) and d["rect"].width < 15 and d["rect"].y0 > 225),
+        button=lambda d: is_fill(d, PART_BLUE))
+
+
 SCENES = {
+    "power_outlet": scene_power_outlet,
+    "power_on": scene_power_on,
     "paper_remove": scene_paper_remove,
     "paper_lids": scene_paper_lids,
     "paper_load": scene_paper_load,
