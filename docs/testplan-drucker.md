@@ -24,9 +24,9 @@ Im Ausgabefach: 3 Fotodrucke aus den Durchgängen und 1 Testmuster.
 
 ## 1. Grundfunktion
 
-- [ ] Drucker eingeschaltet, Box startet: Warteschlange `photobox` wird angelegt, „Bereit“
-- [ ] Durchgang mit Druck (Knopf 2): Ausdruck randlos, „Wird gedruckt …“ bis das Papier draußen ist
-- [ ] Ausdruck prüfen: Schärfe, Farben, Ausrichtung (Collage quer auf Postkarte), Beschnitt
+- [x] Drucker eingeschaltet, Box startet: Warteschlange `photobox` wird angelegt, „Bereit“
+- [x] Durchgang mit Druck (Knopf 2): Ausdruck randlos; Box nach der Übergabe (ca. 12 s) wieder bereit, der Drucker druckt im Hintergrund fertig
+- [x] Ausdruck prüfen: Ausrichtung (Collage quer auf Postkarte), Beschnitt (Abschnitt 4)
 
 ## 2. Fehlerfälle (je Fall: Code, Anzeige, Behebung, „Erledigt“, kein Doppel-/Fehldruck)
 
@@ -34,10 +34,10 @@ Im Ausgabefach: 3 Fotodrucke aus den Durchgängen und 1 Testmuster.
 | --- | --- | --- | --- |
 | Papierkassette leer | 02 → „Kein Papier“ | Papier nachlegen | Code 02 nach 15,5 s (noch vor der Übergabe, aber knapp). **Drucker druckt nach dem Nachlegen selbst weiter**; Box meldet von selbst „Behoben“, kein Doppeldruck |
 | Papierkassette nicht eingesetzt | 03 → „Papierkassette fehlt“ | Kassette einsetzen; **druckt der Drucker von selbst weiter?** | Code 03 nach 6 s (vor der Freigabe). **Drucker druckt nach dem Einsetzen selbst weiter**; Box erkennt das, meldet von selbst „Behoben“, kein Doppeldruck |
-| Papierkassette nicht ganz eingeschoben | 03? | einschieben | |
+| Papierkassette nicht ganz eingeschoben | 03? | einschieben | nicht getestet |
 | Tintenkassette fehlt | 07 → „Tintenkassette fehlt oder ist leer“ | einsetzen (bei eingeschaltetem Drucker) | Code 07 nach 6 s (vor der Freigabe). **Drucker druckt nach dem Einsetzen selbst weiter**; Box meldet von selbst „Behoben“, kein Doppeldruck |
 | Tintenkassette leer | 06 → „Tintenkassette fehlt oder ist leer“ | tauschen (bei eingeschaltetem Drucker) | Code 06 nach 12 s (vor der Freigabe). **Drucker druckt nach dem Tausch sofort selbst**; Box hätte bei „Erledigt“ doppelt gedruckt → korrigiert: Modul beobachtet den Drucker, Box meldet von selbst „Behoben“ |
-| Papier und Tinte passen nicht | 05/0A? → „Papier und Tintenkassette passen nicht“ | passende Kassetten | |
+| Papier und Tinte passen nicht | 05/0A? → „Papier und Tintenkassette passen nicht“ | passende Kassetten | nicht getestet (kein anderes Format vorhanden); nur Test am PC |
 | Drucker während des Drucks ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | Fehler nach 5 s, kein Hänger, kein Auftrag bleibt in CUPS; nach „Erledigt“ genau ein Druck. Anzeige war „Druckerfehler“ (CUPS meldet nur USB-Fehler) → korrigiert auf „Drucker nicht gefunden“, nur per Test am PC geprüft (Nutzer wollte kein weiteres Blatt) |
 | Drucker vor dem Druck ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | ok (beim Start ausgeschaltet; „Erledigt“ ohne Einschalten → Fehler bleibt, danach „Behoben“) |
 | „Erledigt“ ohne Behebung | „Noch nicht behoben“ | | Fehler bleibt bestehen (Drucker aus); Anzeige von „Noch nicht behoben“ nicht ausdrücklich beobachtet |
