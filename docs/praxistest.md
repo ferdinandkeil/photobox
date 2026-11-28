@@ -315,6 +315,33 @@ Echtes Kamera-Modul (`devices/real/camera.py`) in der Photobox, übrige Geräte 
 | Software hart beendet (`kill -9`) während der Live-Vorschau | Kamera hängt (Zeitüberschreitung -10 beim Verbinden), Anzeige „Kamera reagiert nicht“. Nach Aus-/Einschalten der Kamera und „Erledigt“ wieder verbunden |
 | Software regulär beendet und neu gestartet | Kamera sofort wieder verbunden (sauberes Beenden wirkt) |
 
+### Abnahme Phase 3: Fotoablauf (28.11.2026)
+
+Echte Kamera, Taster/Beleuchtung/Blitz und USB-Stick, nur der Drucker simuliert
+(`photobox --sim --real camera --real panel --real storage`).
+
+| Test | Ergebnis |
+| --- | --- |
+| Durchgänge mit den echten Knöpfen | 7 Durchgänge, Knöpfe und Beleuchtung je Zustand korrekt |
+| Dauertest, Knöpfe per Software | **20/20 ohne Fehler**, je 29–31 s; 100 Dateien lückenlos `PBOX0036`–`PBOX0135` |
+| Collage auf dem Pi | 1,4 s (vorher 5 s, JPEG verkleinert dekodieren) |
+| Speichern von 5 Dateien (ca. 20 MB) | ca. 5 s auf dem vorhandenen USB-2.0-Stick |
+| Stick voll (Testdatei `PBOX9999.JPG`) | „USB-Stick voll“ beim Speichern; nach Löschen und „Erledigt“ gespeichert, nichts verloren |
+| Stick abgezogen | „USB-Stick fehlt“ beim Speichern; nach Einstecken und „Erledigt“ gespeichert |
+| Box startet ohne `photobox.toml` und ohne `DCIM` auf dem Stick | normal, `DCIM/100PHOTO` wird angelegt |
+| Blitz | Hardware-PWM flackerfrei; am Gerät gewählt: Bereitschaft 2 %, Live-Vorschau 20 %, Aufnahme 100 % |
+
+Befunde und Korrekturen während der Phase:
+
+- **Stick einhängen ohne Desktop:** polkit verweigert `udisksctl mount` außerhalb einer aktiven
+  Desktop-Sitzung. Lösung (entschieden): Polkit-Regel `system/polkit/50-photobox-udisks.rules`.
+- **Software-PWM flackerte** unter Last. Lösung: Hardware-PWM (`dtoverlay=pwm,pin=18,func=2`).
+- **Kamera-Auswahl:** Sobald der Stick einen Ordner `DCIM` hat, meldet libgphoto2 ihn als
+  „Mass Storage Camera“ an erster Stelle; das Kamera-Modul verband sich mit dem Stick (`-6`).
+  Lösung: Kamera ausdrücklich am `usb:`-Port wählen.
+- `raspi-config` hatte `/boot/firmware` in der `fstab` schreibgeschützt eingetragen
+  (Überbleibsel des Schreibschutz-Tests).
+
 ### Live-Bild in der Oberfläche
 
 Kamera-Vorschau in einer QML-Oberfläche (Qt 5) im Vollbild, horizontal gespiegelt, darüber ein

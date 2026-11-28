@@ -122,6 +122,8 @@ Die Box kann jetzt alles, was die alte konnte.
 - Einheitliche Gestaltung, große Schrift, Hinweise, welche Knöpfe gerade leuchten und was sie tun
 - Rückkehr in den Bereitschaftszustand nach Untätigkeit
 - Mauszeiger ausblenden, unabhängig von der Bildschirmauflösung
+- Prüfen: Collage schon während des Speicherns anzeigen (Speichern dauert auf dem
+  vorhandenen Stick ca. 5 s)
 
 **Abnahme:** Ein Durchgang ist für Gäste ohne Erklärung bedienbar (Test mit einer unbeteiligten Person).
 
