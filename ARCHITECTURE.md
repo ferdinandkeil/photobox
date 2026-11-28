@@ -103,7 +103,9 @@ aber nie stillschweigend verschluckt.
 | Aufnahme | Live-Bild prüfen, scharfstellen, auslösen, Bild speichern (4-mal) |
 | Ergebnis | Collage anzeigen, Auswahl: drucken oder neu |
 | Drucken | Auftrag senden, Status beobachten, Fortschritt anzeigen |
-| Fehler | Anleitung aus dem Fehlerkatalog, Knöpfe „Erledigt“ und ggf. „Abbrechen“. Nach „Erledigt“ werden die Geräte geprüft, dann geht es **dort weiter, wo der Fehler auftrat** (nächstes Foto, Collage, Ergebnis oder Druck). „Abbrechen“ verwirft den Durchgang |
+| Fehler | Anleitung aus dem Fehlerkatalog, Knöpfe „Erledigt“ und ggf. „Abbrechen“. „Abbrechen“ verwirft den Durchgang. War dieselbe Behebung schon einmal erfolglos, steht oben „Noch nicht behoben“ |
+| Behebung prüfen | nach „Erledigt“: fehlerbezogener Prüftext aus dem Katalog (z. B. „USB-Stick wird geprüft …“), die Geräte werden geprüft. Fehler, die sich nur durch Wiederholen prüfen lassen (Papier, Kassetten: der SELPHY meldet sie nur während eines Druckauftrags), werden durch den erneuten Druck geprüft |
+| Behoben | kurze Bestätigung (2 s), dann geht es **dort weiter, wo der Fehler auftrat** (nächstes Foto, Collage, Ergebnis oder Druck); bereits gemachte Fotos bleiben erhalten |
 
 Die Zeiten (Countdown, Anzeigedauer, Rückkehr nach Untätigkeit) stammen aus der Konfiguration
 und laufen über monotone Zeitgeber, nie über die Uhrzeit.
@@ -113,7 +115,8 @@ und laufen über monotone Zeitgeber, nie über die Uhrzeit.
 Ein zentraler **Fehlerkatalog** (core) ordnet jeder Fehlerursache zu:
 
 - Kennung (z. B. `printer.no_tray`, `camera.lens_cap`, `storage.full`)
-- Text für den Bildschirm
+- Text für den Bildschirm und Prüftext für „Behebung prüfen“
+- ob sich die Behebung nur durch Wiederholen des Vorgangs prüfen lässt
 - Anleitung (Name einer QML-Anleitung)
 - erlaubte Aktionen (erneut versuchen, abbrechen) und was danach geschieht
 

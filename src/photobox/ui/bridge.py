@@ -91,6 +91,14 @@ class Bridge(QObject):
     def errorGuide(self) -> str:
         return self._snap.error.guide if self._snap.error else ""
 
+    @pyqtProperty(str, notify=changed)
+    def checkText(self) -> str:
+        return self._snap.error.check_text if self._snap.error else ""
+
+    @pyqtProperty(bool, notify=changed)
+    def notFixed(self) -> bool:
+        return self._snap.not_fixed
+
     @pyqtProperty(bool, notify=changed)
     def errorCanCancel(self) -> bool:
         return bool(self._snap.error and Action.CANCEL in self._snap.error.actions)

@@ -41,6 +41,8 @@ Window {
                 case "result": return resultView
                 case "printing": return printingView
                 case "error": return errorView
+                case "verifying": return verifyingView
+                case "fixed": return fixedView
                 }
                 return checkingView
             }
@@ -114,12 +116,51 @@ Window {
     }
 
     Component {
+        id: verifyingView
+        Message { title: "Einen Moment …"; text: bridge.checkText }
+    }
+
+    Component {
+        id: fixedView
+        Column {
+            anchors.centerIn: parent
+            spacing: 20
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "✔"
+                color: "#50d050"; font.pixelSize: 200; font.bold: true
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Behoben – es geht weiter!"
+                color: "white"; font.pixelSize: 56; font.bold: true
+            }
+        }
+    }
+
+    Component {
         id: errorView
-        Message {
-            title: bridge.errorTitle
-            text: bridge.errorText
-                  + (bridge.errorGuide ? "\n\n[Anleitung: " + bridge.errorGuide + "]" : "")
-            accent: "#ff5050"
+        Item {
+            Rectangle {
+                visible: bridge.notFixed
+                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 40 }
+                width: notFixedText.width + 60; height: notFixedText.height + 24
+                radius: 12
+                color: "#b71c1c"
+                Text {
+                    id: notFixedText
+                    anchors.centerIn: parent
+                    text: "Noch nicht behoben"
+                    color: "white"; font.pixelSize: 40; font.bold: true
+                }
+            }
+            Message {
+                anchors.fill: parent
+                title: bridge.errorTitle
+                text: bridge.errorText
+                      + (bridge.errorGuide ? "\n\n[Anleitung: " + bridge.errorGuide + "]" : "")
+                accent: "#ff5050"
+            }
         }
     }
 

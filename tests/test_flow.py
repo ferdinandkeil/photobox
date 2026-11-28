@@ -4,8 +4,8 @@ from photobox.core.config import Config, FlowConfig
 from photobox.core.errors import CATALOG, UNKNOWN_ID, lookup
 from photobox.core.events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone,
                                   DeviceFailed, DeviceReady, PrintDone, TimerExpired)
-from photobox.core.flow import (BTN_CANCEL, BTN_CONTINUE, BTN_PRINT, BTN_TRIGGER, TIMER_RESULT,
-                                TIMER_TICK, Flow, State)
+from photobox.core.flow import (BTN_CANCEL, BTN_CONTINUE, BTN_PRINT, BTN_TRIGGER, TIMER_FIXED,
+                                TIMER_RESULT, TIMER_TICK, Flow, State)
 
 from .fakes import (FakeAssembler, FakeCamera, FakePanel, FakePrinter, FakeScheduler,
                     FakeStorage)
@@ -33,6 +33,14 @@ class Rig:
 
     def all_ready(self):
         self.send(*(DeviceReady(d) for d in ("storage", "camera", "printer")))
+
+    def confirm_fix(self):
+        """Operator presses "Erledigt", all devices are fine, confirmation times out."""
+        self.send(ButtonPressed(BTN_CONTINUE))
+        assert self.state == State.VERIFYING
+        self.all_ready()
+        assert self.state == State.FIXED
+        self.send(TimerExpired(TIMER_FIXED))
 
     def tick_until_capture(self):
         while self.state == State.COUNTDOWN:
@@ -138,7 +146,9 @@ def test_device_failure_while_checking_shows_error(rig):
     rig.send(ButtonPressed(BTN_TRIGGER))  # red is only the trigger
     assert rig.state == State.ERROR
     rig.send(ButtonPressed(BTN_CONTINUE))
-    assert rig.state == State.CHECKING
+    assert rig.state == State.VERIFYING
+    assert rig.flow.snapshot.error.check_text == "USB-Stick wird geprüft …"
+    assert rig.panel.lights == frozenset()
 
 
 def test_camera_failure_during_countdown_stops_timer(rig):
@@ -156,11 +166,14 @@ def test_printer_error_then_retry_prints_same_collage(rig):
     assert rig.state == State.ERROR
     assert rig.panel.lights == {BTN_CONTINUE, BTN_CANCEL}
     rig.send(ButtonPressed(BTN_CONTINUE))
-    assert rig.state == State.CHECKING
+    assert rig.state == State.VERIFYING
     rig.all_ready()
-    assert rig.state == State.PRINTING
+    # paper errors can only be verified by printing again: still verifying while printing
+    assert rig.state == State.VERIFYING
     assert rig.printer.calls.count(("print", b"collage")) == 2
     rig.send(PrintDone())
+    assert rig.state == State.FIXED
+    rig.send(TimerExpired(TIMER_FIXED))
     assert rig.state == State.READY
 
 
@@ -246,8 +259,7 @@ def test_camera_error_mid_session_resumes_with_next_photo(rig):
     rig.tick_until_capture()
     rig.send(DeviceFailed("camera", "camera.hung"))
     assert rig.state == State.ERROR
-    rig.send(ButtonPressed(BTN_CONTINUE))
-    rig.all_ready()
+    rig.confirm_fix()
     assert rig.state == State.COUNTDOWN
     assert rig.flow.snapshot.shot == 2
     assert rig.flow.snapshot.countdown == 1  # countdown_next
@@ -265,10 +277,11 @@ def test_failed_recheck_keeps_resume_point(rig):
     rig.tick_until_capture()
     rig.send(CaptureDone(0, b"img0"))
     rig.send(DeviceFailed("camera", "camera.hung"))
+    assert not rig.flow.snapshot.not_fixed
     rig.send(ButtonPressed(BTN_CONTINUE), DeviceFailed("camera", "camera.hung"))
     assert rig.state == State.ERROR
-    rig.send(ButtonPressed(BTN_CONTINUE))
-    rig.all_ready()
+    assert rig.flow.snapshot.not_fixed
+    rig.confirm_fix()
     assert rig.state == State.COUNTDOWN
     assert rig.flow.snapshot.shot == 1
 
@@ -293,7 +306,55 @@ def test_assembly_failure_resumes_assembly(rig):
         rig.tick_until_capture()
         rig.send(CaptureDone(i, b"x"))
     rig.send(AssemblyFailed("boom"))
-    rig.send(ButtonPressed(BTN_CONTINUE))
-    rig.all_ready()
+    rig.confirm_fix()
     assert rig.state == State.ASSEMBLING
     assert len(rig.assembler.calls) == 2
+
+
+def test_different_error_during_verification_is_not_marked_not_fixed(rig):
+    rig.send(DeviceFailed("storage", "storage.missing"))
+    rig.send(ButtonPressed(BTN_CONTINUE), DeviceFailed("camera", "camera.not_found"))
+    assert rig.flow.snapshot.error.id == "camera.not_found"
+    assert not rig.flow.snapshot.not_fixed
+
+
+def test_printer_still_without_paper_shows_not_fixed_and_retries_later(rig):
+    rig.all_ready()
+    rig.run_session()
+    rig.send(ButtonPressed(BTN_PRINT), DeviceFailed("printer", "printer.no_paper"))
+    rig.send(ButtonPressed(BTN_CONTINUE))
+    rig.all_ready()
+    rig.send(DeviceFailed("printer", "printer.no_paper"))
+    assert rig.state == State.ERROR
+    assert rig.flow.snapshot.not_fixed
+    # third attempt succeeds
+    rig.send(ButtonPressed(BTN_CONTINUE))
+    rig.all_ready()
+    assert rig.printer.calls.count(("print", b"collage")) == 3
+    rig.send(PrintDone())
+    rig.send(TimerExpired(TIMER_FIXED))
+    assert rig.state == State.READY
+
+
+def test_error_recurring_after_fixed_confirmation_is_marked_not_fixed(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    rig.tick_until_capture()
+    rig.send(DeviceFailed("camera", "camera.capture_failed"))
+    rig.confirm_fix()  # connection fine, back to countdown
+    rig.tick_until_capture()
+    rig.send(DeviceFailed("camera", "camera.capture_failed"))
+    assert rig.flow.snapshot.not_fixed
+
+
+def test_successful_step_clears_not_fixed_tracking(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    rig.tick_until_capture()
+    rig.send(DeviceFailed("camera", "camera.capture_failed"))
+    rig.confirm_fix()
+    rig.tick_until_capture()
+    rig.send(CaptureDone(0, b"img0"))
+    rig.tick_until_capture()
+    rig.send(DeviceFailed("camera", "camera.capture_failed"))
+    assert not rig.flow.snapshot.not_fixed

@@ -81,8 +81,18 @@ def test_full_session_with_printer_error(qapp, tmp_path):
         assert sim.bridge.errorTitle == "Kein Papier"
         shot(sim, out, "4-error")
 
+        # Fix not done yet: the retry shows "Noch nicht behoben"
+        sim.bridge.pressButton(4)
+        wait_for(sim, lambda: state(sim) == "verifying")
+        shot(sim, out, "5-verifying")
+        wait_for(sim, lambda: state(sim) == "error")
+        assert sim.bridge.notFixed
+        shot(sim, out, "6-not-fixed")
+
         sim.faults.set("printer.no_paper", False)
         sim.bridge.pressButton(4)
+        wait_for(sim, lambda: state(sim) == "fixed")
+        shot(sim, out, "7-fixed")
         wait_for(sim, lambda: state(sim) == "ready")
         prints = list((tmp_path / "data" / "printer").glob("print-*.jpg"))
         assert len(prints) == 1

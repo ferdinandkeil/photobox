@@ -38,6 +38,8 @@ LABEL_FIXED = "Erledigt"
 
 TIMER_TICK = "countdown"
 TIMER_RESULT = "result"
+TIMER_FIXED = "fixed"
+FIXED_DISPLAY_SECONDS = 2.0
 
 DEVICES = ("camera", "printer", "storage")
 
@@ -70,6 +72,8 @@ class State(Enum):
     RESULT = "result"
     PRINTING = "printing"
     ERROR = "error"
+    VERIFYING = "verifying"  # checking whether the operator's fix worked
+    FIXED = "fixed"  # short confirmation, then continue
 
 
 @dataclass(frozen=True)
@@ -82,6 +86,7 @@ class Snapshot:
     shots: int = 4
     collage: bytes | None = None
     error: ErrorInfo | None = None
+    not_fixed: bool = False  # error shown again after a failed fix attempt
     labels: tuple[tuple[int, str], ...] = ()  # (button, label) for buttons with a function
 
     @property
@@ -112,6 +117,7 @@ class Flow:
         self._images: list[bytes] = []
         self._collage: bytes | None = None  # survives errors and re-checking
         self._resume = Resume.NONE  # where to continue after the error is fixed
+        self._fixing: str | None = None  # id of the error whose fix is being verified
 
     # ---- public interface -----------------------------------------------------------------
 
@@ -201,6 +207,7 @@ class Flow:
 
     def _on_capturing(self, ev: Event) -> bool:
         if isinstance(ev, CaptureDone) and ev.index == len(self._images):
+            self._fixing = None  # a successful step: earlier fixes are confirmed
             self._images.append(ev.image)
             self._panel.set_flash(0.0)
             if len(self._images) < self._cfg.shots:
@@ -214,6 +221,7 @@ class Flow:
 
     def _on_assembling(self, ev: Event) -> bool:
         if isinstance(ev, AssemblyDone):
+            self._fixing = None
             self._enter_result(ev.image)
             return True
         if isinstance(ev, AssemblyFailed):
@@ -241,6 +249,7 @@ class Flow:
 
     def _on_printing(self, ev: Event) -> bool:
         if isinstance(ev, PrintDone):
+            self._fixing = None
             self._collage = None
             self._enter_ready()
             return True
@@ -252,9 +261,10 @@ class Flow:
         if isinstance(ev, ButtonPressed):
             actions = self._snap.error.actions if self._snap.error else (Action.RETRY,)
             if ev.button == BTN_CONTINUE and Action.RETRY in actions:
-                self._enter_checking()  # verify the fix, then continue (_continue_after_check)
+                self._enter_verifying()
             elif ev.button == BTN_CANCEL and Action.CANCEL in actions:
                 self._resume = Resume.NONE
+                self._fixing = None
                 self._images = []
                 self._collage = None
                 self._enter_checking()
@@ -263,6 +273,39 @@ class Flow:
                            AssemblyDone, AssemblyFailed)):
             return True  # late results are irrelevant; only the operator's confirmation counts
         return False
+
+    def _on_verifying(self, ev: Event) -> bool:
+        if isinstance(ev, DeviceReady) and ev.device in self._pending:
+            self._pending.discard(ev.device)
+            if not self._pending:
+                info = self._snap.error
+                if info and info.verify_by_retry and self._resume == Resume.PRINT:
+                    # Only a new print job shows whether the fix worked: stay in VERIFYING
+                    self._resume = Resume.NONE
+                    self._printer.print_image(self._collage)
+                else:
+                    self._enter_fixed()
+            return True
+        if isinstance(ev, PrintDone):
+            self._collage = None
+            self._enter_fixed()
+            return True
+        if isinstance(ev, DeviceFailed):
+            if self._snap.error and self._snap.error.verify_by_retry and ev.device == "printer":
+                self._resume = Resume.PRINT  # still unprinted, retry after the next fix
+            self._enter_error(lookup(ev.error_id), ev.detail)
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True
+        return False
+
+    def _on_fixed(self, ev: Event) -> bool:
+        if isinstance(ev, TimerExpired) and ev.name == TIMER_FIXED:
+            self._continue_after_check()
+            return True
+        if isinstance(ev, ButtonPressed):
+            return True
+        return self._device_failure(ev)
 
     def _device_failure(self, ev: Event) -> bool:
         """Device failures lead from any state to the error display."""
@@ -281,7 +324,21 @@ class Flow:
         self._camera.check()
         self._printer.check()
 
+    def _enter_verifying(self) -> None:
+        info = self._snap.error
+        self._fixing = info.id if info else None
+        self._pending = set(DEVICES)
+        self._set(State.VERIFYING, error=info, not_fixed=False, labels=())
+        self._storage.check()
+        self._camera.check()
+        self._printer.check()
+
+    def _enter_fixed(self) -> None:
+        self._set(State.FIXED, labels=())
+        self._scheduler.start(TIMER_FIXED, FIXED_DISPLAY_SECONDS)
+
     def _enter_ready(self) -> None:
+        self._fixing = None
         self._resume = Resume.NONE
         self._images = []
         self._set(State.READY, labels=((BTN_TRIGGER, LABEL_START),))
@@ -320,13 +377,16 @@ class Flow:
             self._resume = _RESUME_FROM[self._snap.state.value]
         self._scheduler.cancel(TIMER_TICK)
         self._scheduler.cancel(TIMER_RESULT)
+        self._scheduler.cancel(TIMER_FIXED)
         self._panel.set_flash(0.0)
         labels = []
         if Action.CANCEL in info.actions:
             labels.append((BTN_CANCEL, LABEL_CANCEL))
         if Action.RETRY in info.actions:
             labels.append((BTN_CONTINUE, LABEL_FIXED))
-        self._set(State.ERROR, error=info, labels=tuple(labels))
+        # The same error again before any successful step: the fix did not work
+        not_fixed = self._fixing == info.id
+        self._set(State.ERROR, error=info, not_fixed=not_fixed, labels=tuple(labels))
 
     def _continue_after_check(self) -> None:
         """All devices ok after an error: continue where the error occurred."""
@@ -348,8 +408,10 @@ class Flow:
     # ---- helpers --------------------------------------------------------------------------
 
     def _set(self, state: State, **changes) -> None:
-        if state != State.ERROR:
+        if state not in (State.ERROR, State.VERIFYING):
             changes.setdefault("error", None)
+        if state != State.ERROR:
+            changes.setdefault("not_fixed", False)
         if state in (State.READY, State.CHECKING):
             changes.setdefault("collage", None)
             changes.setdefault("shot", 0)
