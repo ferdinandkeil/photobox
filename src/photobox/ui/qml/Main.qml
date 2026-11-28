@@ -86,6 +86,7 @@ Window {
         property alias title: titleText.text
         property alias text: bodyText.text
         property bool service: root.serviceScreen
+        property color titleColor: service ? root.service.fg : root.s.fg
         Column {
             anchors.centerIn: parent
             width: parent.width * 0.85
@@ -95,7 +96,7 @@ Window {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                color: service ? root.service.fg : root.s.fg
+                color: titleColor
                 font.family: service ? root.service.head : root.s.head
                 font.pixelSize: service ? 64 : root.s.headSize * 0.7
                 font.bold: true
@@ -141,7 +142,7 @@ Window {
 
     Component {
         id: checkingView
-        Message { title: "Einen Moment …"; text: "Kamera, Drucker und USB-Stick werden geprüft." }
+        Item { BusyBar { anchors.centerIn: parent; tint: "#1a73c8" } }
     }
 
     Component {
@@ -235,7 +236,20 @@ Window {
 
     Component {
         id: assemblingView
-        Message { title: "Gleich fertig …"; text: "Die Fotos werden zusammengesetzt." }
+        Item {
+            Column {
+                anchors.centerIn: parent
+                spacing: 40
+                BusyBar { anchors.horizontalCenter: parent.horizontalCenter; tint: root.s.accent }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: bridge.state === "saving" ? "Die Fotos werden gespeichert …"
+                                                    : "Die Fotos werden zusammengesetzt …"
+                    color: root.s.fgSoft
+                    font.family: root.s.body; font.pixelSize: 40
+                }
+            }
+        }
     }
 
     // The collage in a frame of the style
@@ -273,41 +287,71 @@ Window {
     Component {
         id: printingView
         Item {
-            CollageFrame {
-                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 50 }
-                height: parent.height * 0.5; width: height * 1.5
-            }
-            Message {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: parent.height * 0.4
-                title: "Wird gedruckt …"
-                text: "Das Foto kommt gleich aus dem Drucker."
+            PrinterAnimation {
+                anchors.centerIn: parent
+                s: root.s
+                image: bridge.collageUrl
             }
         }
     }
 
     Component {
         id: verifyingView
-        Message { title: "Einen Moment …"; text: bridge.checkText }
+        Item {
+            Column {
+                anchors.centerIn: parent
+                spacing: 40
+                BusyBar { anchors.horizontalCenter: parent.horizontalCenter; tint: "#1a73c8" }
+                Text {  // what is being checked, for the operator
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: bridge.checkText
+                    color: root.service.fgSoft
+                    font.family: root.service.body; font.pixelSize: 34
+                }
+            }
+        }
     }
 
     Component {
         id: fixedView
         Item {
-          Column {
-            anchors.centerIn: parent
-            spacing: 20
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "✔"
-                color: root.service.ok; font.pixelSize: 200; font.bold: true
+            Column {
+                anchors.centerIn: parent
+                spacing: 36
+                Canvas {  // green disc, the tick drawn in
+                    id: tick
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 220; height: 220
+                    property real progress: 0
+                    NumberAnimation on progress { from: 0; to: 1; duration: 450; easing.type: Easing.OutCubic }
+                    onProgressChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d")
+                        ctx.reset()
+                        ctx.beginPath(); ctx.arc(110, 110, 106, 0, 2 * Math.PI)
+                        ctx.fillStyle = root.service.ok; ctx.fill()
+                        // tick: two strokes, drawn according to progress
+                        var p1 = [62, 114], p2 = [96, 148], p3 = [160, 80]
+                        var l1 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+                        var l2 = Math.hypot(p3[0] - p2[0], p3[1] - p2[1])
+                        var d = progress * (l1 + l2)
+                        ctx.beginPath(); ctx.moveTo(p1[0], p1[1])
+                        if (d <= l1) ctx.lineTo(p1[0] + (p2[0] - p1[0]) * d / l1, p1[1] + (p2[1] - p1[1]) * d / l1)
+                        else {
+                            ctx.lineTo(p2[0], p2[1])
+                            var e = (d - l1) / l2
+                            ctx.lineTo(p2[0] + (p3[0] - p2[0]) * e, p2[1] + (p3[1] - p2[1]) * e)
+                        }
+                        ctx.lineWidth = 22; ctx.lineCap = "round"; ctx.lineJoin = "round"
+                        ctx.strokeStyle = "white"; ctx.stroke()
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "Behoben – es geht weiter!"
+                    color: root.service.fg; font.family: root.service.head; font.pixelSize: 56; font.bold: true
+                }
             }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "Behoben – es geht weiter!"
-                color: root.service.fg; font.family: root.service.head; font.pixelSize: 56; font.bold: true
-            }
-          }
         }
     }
 
@@ -337,6 +381,8 @@ Window {
             }
             Message {
                 visible: !bridge.errorGuideUrl
+                anchors.fill: parent
+                titleColor: root.service.error
                 title: bridge.errorTitle
                 text: bridge.errorText
             }

@@ -59,6 +59,8 @@ def sample_image(n: int, size=(1200, 800)) -> bytes:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="photobox-style-preview", description=__doc__.splitlines()[0])
     parser.add_argument("--style", choices=STYLES, default=STYLES[0])
+    parser.add_argument("--screenshots", type=Path,
+                        help="save every screen of the style to this directory and quit")
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
 
     from PyQt5 import sip
@@ -195,7 +197,23 @@ def main(argv: list[str] | None = None) -> int:
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "StylePreview.qml")))
     if len(engine.rootObjects()) < 2:
         return 1
-    engine.rootObjects()[0].setProperty("simulation", False)
+    window = engine.rootObjects()[0]
+    window.setProperty("simulation", False)
+    if args.screenshots:
+        from PyQt5.QtCore import QTimer
+        args.screenshots.mkdir(parents=True, exist_ok=True)
+        names = list(SCREENS)
+
+        def shoot(i=0):
+            if i > 0:
+                window.grabWindow().save(str(args.screenshots / f"{args.style}-{i:02d}-{names[i - 1]}.png"))
+            if i == len(names):
+                app.quit()
+                return
+            bridge.screen = names[i]
+            QTimer.singleShot(1500, lambda: shoot(i + 1))
+
+        QTimer.singleShot(500, shoot)
     result = app.exec_()
     sip.delete(engine)
     return result
