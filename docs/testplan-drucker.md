@@ -38,9 +38,9 @@ Im Ausgabefach: 3 Fotodrucke aus den Durchgängen und 1 Testmuster.
 | Tintenkassette fehlt | 07 → „Tintenkassette fehlt oder ist leer“ | einsetzen (bei eingeschaltetem Drucker) | Code 07 nach 6 s (vor der Freigabe). **Drucker druckt nach dem Einsetzen selbst weiter**; Box meldet von selbst „Behoben“, kein Doppeldruck |
 | Tintenkassette leer | 06 → „Tintenkassette fehlt oder ist leer“ | tauschen (bei eingeschaltetem Drucker) | Code 06 nach 12 s (vor der Freigabe). **Drucker druckt nach dem Tausch sofort selbst**; Box hätte bei „Erledigt“ doppelt gedruckt → korrigiert: Modul beobachtet den Drucker, Box meldet von selbst „Behoben“ |
 | Papier und Tinte passen nicht | 05/0A? → „Papier und Tintenkassette passen nicht“ | passende Kassetten | |
-| Drucker während des Drucks ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | |
+| Drucker während des Drucks ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | Fehler nach 5 s, kein Hänger, kein Auftrag bleibt in CUPS; nach „Erledigt“ genau ein Druck. Anzeige war „Druckerfehler“ (CUPS meldet nur USB-Fehler) → korrigiert auf „Drucker nicht gefunden“, nur per Test am PC geprüft (Nutzer wollte kein weiteres Blatt) |
 | Drucker vor dem Druck ausgeschaltet | „Drucker nicht gefunden“ | einschalten, „Erledigt“ | ok (beim Start ausgeschaltet; „Erledigt“ ohne Einschalten → Fehler bleibt, danach „Behoben“) |
-| „Erledigt“ ohne Behebung | „Noch nicht behoben“ | | |
+| „Erledigt“ ohne Behebung | „Noch nicht behoben“ | | Fehler bleibt bestehen (Drucker aus); Anzeige von „Noch nicht behoben“ nicht ausdrücklich beobachtet |
 
 Zu klären je Fall:
 - Tritt der Fehler auf, **bevor CUPS den Auftrag vollständig übergeben hat** (ca. 20 s)? Darauf beruht
