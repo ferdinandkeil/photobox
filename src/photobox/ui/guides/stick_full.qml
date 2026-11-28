@@ -26,15 +26,23 @@ Guide {
         }
     }
     Step {
+        id: save
         title: "Fotos sichern und Stick leeren"
         text: "Am Computer den Ordner DCIM vom Stick kopieren und danach auf dem Stick löschen."
-        duration: 5
+        duration: 6
         Sketch {
             aspect: 0.625  // width : height before turning, square board + room
             turn: -90
             Item {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                 height: width
+                // the files fly out behind the stick (in the turned drawing: to the left and up)
+                FlyingFiles {
+                    originX: 0.5; originY: 0.4
+                    dirX: 0.6; dirY: -1
+                    turn: 90
+                    time: save.time
+                }
                 UsbStick { centerX: 0.5; tipY: 0.62 }
             }
         }
