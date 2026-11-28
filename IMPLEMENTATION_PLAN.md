@@ -115,6 +115,9 @@ Die Box kann jetzt alles, was die alte konnte.
 
 **Ziel:** Die endgültige, narrensichere Bedienung.
 
+- **Zuerst:** Stilrichtung festlegen. Zwei bis drei Entwürfe derselben Ansichten (Bereit,
+  Countdown, Fehler, Ergebnis) zum Vergleich, danach alle Farben, Schriften und Formen zentral
+  in einer Stil-Datei (`Theme.qml`). Der Platzhalter-Stil aus Phase 1 gefällt noch nicht
 - Startseite mit kurzer Anleitung und einem Knopf, Countdown, Ergebnis- und Druckansicht
 - Einheitliche Gestaltung, große Schrift, Hinweise, welche Knöpfe gerade leuchten und was sie tun
 - Rückkehr in den Bereitschaftszustand nach Untätigkeit
