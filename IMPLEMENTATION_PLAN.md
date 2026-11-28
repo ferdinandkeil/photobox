@@ -22,7 +22,7 @@ Stand: Entwurf vom 28.11.2026. Grundlage: [`ARCHITECTURE.md`](ARCHITECTURE.md),
 | 3 | `phase-3-fotoablauf` | vollständiger Fotoablauf mit Tastern und Ablage auf dem Stick, **erste Box ohne Druck** |
 | 4 | `phase-4-drucker` | Druck mit Fehlererkennung und Druckertausch, **Funktionsumfang der alten Box erreicht** |
 | 5 | `phase-5-anleitungen` | Anleitungs-Bausteine, Vorschau-Programm, alle Anleitungen |
-| 6 | `phase-6-oberflaeche` | endgültige Bedienung: Startseite mit einem Knopf, Gestaltung, Knopfbelegung |
+| 6 | `phase-6-oberflaeche` | endgültige Bedienung: Startseite mit einem Knopf, Gestaltung |
 | 7 | `phase-7-system` | Installationsskript, Schreibschutz, Autostart, Dauertest, **Freigabe für den Einsatz** |
 | 8 | `phase-8-erweiterungen` | Kann-Wünsche: Hintergrund und Motiv in der Collage |
 
