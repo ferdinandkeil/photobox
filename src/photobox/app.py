@@ -168,6 +168,11 @@ def main(argv: list[str] | None = None) -> int:
         log.error("%s", exc)
         return 1
     if args.fullscreen:
+        # On the box: no simulation bar, no mouse pointer (whatever the screen resolution)
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtGui import QCursor
+        sim.window.setProperty("simulation", False)
+        app.setOverrideCursor(QCursor(Qt.BlankCursor))
         sim.window.showFullScreen()
 
     # Let Python handle SIGINT/SIGTERM while Qt's event loop runs
