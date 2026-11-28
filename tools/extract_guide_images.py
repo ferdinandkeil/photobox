@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Extract the guide illustrations from a local copy of the Canon SELPHY CP1300 user guide.
+"""Extract the guide illustrations from local copies of the Canon user guides.
 
+Printer: SELPHY CP1300 user guide; camera: EOS 1000D user guide (both German editions).
 The illustrations are copyrighted by Canon and therefore not part of the repository. This
 script renders them reproducibly from the PDF (German edition, 85 pages) into assets/guides/.
 
-    tools/extract_guide_images.py SELPHY_CP1300_Printer_User_Guide_DE.pdf
+    tools/extract_guide_images.py SELPHY_CP1300_Printer_User_Guide_DE.pdf \
+        --camera CUG_EOS1000D_DE_Flat.pdf
 
 The drawings in the user guide are vector graphics. Besides plain pictures, the script
 builds *scenes*: the drawing split into layers (e.g. printer, cover flap, cassette, arrow)
@@ -582,9 +584,103 @@ def picture(doc, page: int, x: float, y: float, w: float, h: float) -> Image.Ima
     return trim(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
 
 
+# ---- camera (Canon EOS 1000D user guide, German edition) -----------------------------------
+
+CAMERA_PAGES = 196
+BOX_GREY = (0.82, 0.83, 0.83)  # background box behind every picture: left out
+
+
+def _camera_paths(page, clip) -> list[dict]:
+    """Paths of a picture without its grey box and the box's outline."""
+    width = pymupdf.Rect(clip).width
+    return [d for d in drawings_in(page, clip)
+            if not is_fill(d, BOX_GREY) and not (d["type"] == "s" and d["rect"].width > 0.9 * width)]
+
+
+def _halos(paths, arrows) -> list[dict]:
+    """White halos lying mostly under one of the given arrows."""
+    def overlap(a, b):
+        r = pymupdf.Rect(a) & b
+        return 0 if r.is_empty else r.width * r.height
+
+    return [h for h in paths if is_fill(h, WHITE) and is_stroke(h, WHITE)
+            and any(overlap(h["rect"], a["rect"]) > 0.5 * a["rect"].width * a["rect"].height
+                    for a in arrows)]
+
+
+def _camera_split(page, clip, arrow_test, ring: bool = True):
+    paths = _camera_paths(page, clip)
+    arrows = [d for d in paths if arrow_test(d) and (is_fill(d, GREY_LINE))]
+    arrows += _halos(paths, arrows)
+    rings = [d for d in paths if ring and is_stroke(d, GREY_LINE) and "f" not in d["type"]]
+    base = [d for d in paths if d not in arrows and d not in rings]
+    return paths, base, arrows, rings
+
+
+def scene_camera_on(doc):
+    """Power switch turned to ON (EOS 1000D user guide p. 27)."""
+    page, clip = doc[26], (26, 76, 120, 133)
+    _, base, arrows, rings = _camera_split(page, clip, lambda d: True)
+    return {"base": render_paths(page, base, clip, opaque=True),
+            "arrow": render_paths(page, arrows, clip),
+            "ring": render_paths(page, rings, clip)}, {}
+
+
+def scene_camera_off(doc):
+    """Power switch turned to OFF (EOS 1000D user guide p. 134, step 1)."""
+    page, clip = doc[133], (15, 85, 109, 142)
+    _, base, arrows, rings = _camera_split(page, clip, lambda d: True)
+    return {"base": render_paths(page, base, clip, opaque=True),
+            "arrow": render_paths(page, arrows, clip),
+            "ring": render_paths(page, rings, clip)}, {}
+
+
+def scene_lens_cap(doc):
+    """Removing the lens cap: squeeze both tabs (1), pull it off (2) (EOS 1000D p. 33)."""
+    page, clip = doc[32], (27, 288, 120, 345)
+    paths = _camera_paths(page, clip)
+    grey = [d for d in paths if is_fill(d, GREY_LINE)]
+    pull = [d for d in grey if 55 <= centre(d).x <= 75]
+    squeeze = [d for d in grey if d not in pull]
+
+    squeeze, pull = squeeze + _halos(paths, squeeze), pull + _halos(paths, pull)
+    # the cap: the largest white shape with a black outline around the middle of the lens front
+    cap_body = max((d for d in paths if is_fill(d, WHITE) and is_stroke(d, BLACK)
+                    and 45 < centre(d).x < 85), key=lambda d: d["rect"].width * d["rect"].height)
+    hull = _hull([(p.x, p.y) for p in points(cap_body)])
+    cap = [cap_body] + [d for d in paths if d["seqno"] > cap_body["seqno"]
+                        and d not in squeeze and d not in pull and inside_polygon(centre(d), hull)]
+    base = [d for d in paths if d not in cap and d not in squeeze and d not in pull]
+    return {"base": render_paths(page, base, clip, opaque=True),
+            "cap": render_paths(page, cap, clip),
+            "arrow_1": render_paths(page, squeeze, clip),
+            "arrow_2": render_paths(page, pull, clip)}, {}
+
+
+CAMERA_SCENES = {
+    "camera_on": scene_camera_on,
+    "camera_off": scene_camera_off,
+    "lens_cap": scene_lens_cap,
+}
+
+
+def save_scene(out: Path, name: str, layers: dict[str, Image.Image], meta: dict) -> None:
+    directory = out / name
+    directory.mkdir(exist_ok=True)
+    size = next(iter(layers.values())).size
+    for layer, img in layers.items():
+        img.save(directory / f"{layer}.png", optimize=True)
+    meta = {"width": size[0], "height": size[1], **meta}
+    (out / f"{name}.json").write_text(json.dumps(meta, indent=2) + "\n")
+    print(f"{name}/  {', '.join(layers)}  {size[0]}x{size[1]}  {meta}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pdf", type=Path, help="local copy of the SELPHY CP1300 user guide (German)")
+    parser.add_argument("--camera", type=Path,
+                        help="local copy of the Canon EOS 1000D user guide (German), e.g. "
+                             "CUG_EOS1000D_DE_Flat.pdf")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
     args = parser.parse_args(argv)
 
@@ -598,15 +694,14 @@ def main(argv: list[str] | None = None) -> int:
         img.save(args.out / f"{name}.png", optimize=True)
         print(f"{name}.png  {img.width}x{img.height}")
     for name, build in SCENES.items():
-        layers, meta = build(doc)
-        directory = args.out / name
-        directory.mkdir(exist_ok=True)
-        size = next(iter(layers.values())).size
-        for layer, img in layers.items():
-            img.save(directory / f"{layer}.png", optimize=True)
-        meta = {"width": size[0], "height": size[1], **meta}
-        (args.out / f"{name}.json").write_text(json.dumps(meta, indent=2) + "\n")
-        print(f"{name}/  {', '.join(layers)}  {size[0]}x{size[1]}  {meta}")
+        save_scene(args.out, name, *build(doc))
+    if args.camera:
+        camera = pymupdf.open(str(args.camera))
+        if camera.page_count != CAMERA_PAGES:
+            print(f"warning: expected {CAMERA_PAGES} pages in the camera guide, found "
+                  f"{camera.page_count}", file=sys.stderr)
+        for name, build in CAMERA_SCENES.items():
+            save_scene(args.out, name, *build(camera))
     return 0
 
 
