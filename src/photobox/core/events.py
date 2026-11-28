@@ -15,6 +15,11 @@ class ButtonPressed(Event):
 
 
 @dataclass(frozen=True)
+class ButtonReleased(Event):
+    button: int
+
+
+@dataclass(frozen=True)
 class TimerExpired(Event):
     name: str
 
@@ -55,3 +60,11 @@ class SaveDone(Event):
 @dataclass(frozen=True)
 class PrintDone(Event):
     pass
+
+
+@dataclass(frozen=True)
+class Progress(Event):
+    """A step of the running background task (building the collage, saving)."""
+
+    done: int
+    total: int

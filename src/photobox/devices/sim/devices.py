@@ -19,7 +19,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from photobox.core import dcf
-from photobox.core.events import CaptureDone, DeviceFailed, DeviceReady, PrintDone, SaveDone
+from photobox.core.events import (CaptureDone, DeviceFailed, DeviceReady, PrintDone, Progress,
+                                  SaveDone)
 from photobox.core.ports import Camera, EventSink, Panel, PreviewSource, Printer, Storage
 
 from .faults import FaultSwitch
@@ -213,7 +214,8 @@ class SimStorage(Storage):
                 self._sink(DeviceFailed("storage", fault, "simulated during save"))
                 return
             try:
-                paths = dcf.save_session(self._dir, photos, collage)
+                paths = dcf.save_session(self._dir, photos, collage,
+                                         progress=lambda done, total: self._sink(Progress(done, total)))
             except dcf.StorageFull as exc:
                 self._sink(DeviceFailed("storage", "storage.full", str(exc)))
                 return

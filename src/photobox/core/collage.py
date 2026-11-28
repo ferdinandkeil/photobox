@@ -6,6 +6,7 @@ Phase 1: a simple grid as a placeholder. Layout, safety margin and background fo
 from __future__ import annotations
 
 import io
+from collections.abc import Callable
 
 from PIL import Image, ImageOps
 
@@ -19,8 +20,10 @@ MARGIN_Y = 24  # px, 2 mm top and bottom
 GAP = 24  # px between photos
 
 
-def compose(images: list[bytes], size: tuple[int, int] = PRINT_SIZE) -> bytes:
-    """Arrange up to four JPEG images in a 2×2 grid and return the collage as JPEG."""
+def compose(images: list[bytes], size: tuple[int, int] = PRINT_SIZE,
+            progress: Callable[[int, int], None] | None = None) -> bytes:
+    """Arrange up to four JPEG images in a 2×2 grid and return the collage as JPEG.
+    `progress(done, total)` is called after each photo."""
     if not images:
         raise ValueError("no images")
     width, height = size
@@ -37,6 +40,8 @@ def compose(images: list[bytes], size: tuple[int, int] = PRINT_SIZE) -> bytes:
         x = MARGIN_X + (i % cols) * (cell_w + GAP)
         y = MARGIN_Y + (i // cols) * (cell_h + GAP)
         canvas.paste(tile, (x, y))
+        if progress:
+            progress(i + 1, min(len(images), cols * rows))
     out = io.BytesIO()
     canvas.save(out, "JPEG", quality=92, dpi=(300, 300))
     return out.getvalue()

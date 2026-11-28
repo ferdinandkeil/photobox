@@ -17,8 +17,9 @@ from enum import Enum
 
 from .config import Config
 from .errors import UNKNOWN_ID, Action, ErrorInfo, lookup
-from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone, DeviceFailed,
-                     DeviceReady, Event, PrintDone, SaveDone, TimerExpired)
+from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, ButtonReleased, CaptureDone,
+                     DeviceFailed, DeviceReady, Event, PrintDone, Progress, SaveDone,
+                     TimerExpired)
 from .ports import Assembler, Camera, Panel, Printer, Scheduler, Storage
 
 log = logging.getLogger(__name__)
@@ -41,6 +42,13 @@ TIMER_TICK = "countdown"
 TIMER_RESULT = "result"
 TIMER_FIXED = "fixed"
 FIXED_DISPLAY_SECONDS = 2.0
+# "Abbrechen" discards photos or a print: it has to be held, a short press only shows a hint
+TIMER_HOLD = "hold"
+HOLD_SECONDS = 2.0
+TIMER_HINT = "hint"
+HINT_SECONDS = 3.0
+HINT_HOLD = "Zum Abbrechen gedrückt halten"
+
 
 DEVICES = ("camera", "printer", "storage")
 
@@ -93,6 +101,13 @@ class Snapshot:
     error: ErrorInfo | None = None
     not_fixed: bool = False  # error shown again after a failed fix attempt
     labels: tuple[tuple[int, str], ...] = ()  # (button, label) for buttons with a function
+    # Progress of the running task 0..1 (device check; building and saving the collage),
+    # -1 = no measurable progress. `progress_step` is the size of one step, so that the
+    # display can move on smoothly without passing the next step.
+    progress: float = -1.0
+    progress_step: float = 0.0
+    holding: int = 0  # button held for a hold action (its label fills up), 0 = none
+    hint: str = ""  # short hint for the guest, e.g. after a too short press
 
     @property
     def lights(self) -> frozenset[int]:
@@ -126,6 +141,15 @@ class Flow:
         self._fixing: str | None = None  # id of the error whose fix is being verified
 
     # ---- public interface -----------------------------------------------------------------
+
+    @property
+    def result_seconds(self) -> float:
+        """How long the result stays before the box returns to ready by itself."""
+        return float(self._cfg.result_display)
+
+    @property
+    def printing_enabled(self) -> bool:
+        return self._cfg.printing_enabled
 
     @property
     def snapshot(self) -> Snapshot:
@@ -168,6 +192,18 @@ class Flow:
             self._enter_error(lookup(UNKNOWN_ID))
 
     def _dispatch(self, ev: Event) -> None:
+        # Holding a button and the hint are the same in every state
+        if isinstance(ev, ButtonReleased):
+            self._on_release(ev)
+            return
+        if isinstance(ev, TimerExpired) and ev.name == TIMER_HOLD:
+            if self._snap.holding:
+                self._update(holding=0)
+                self._cancel_current()
+            return
+        if isinstance(ev, TimerExpired) and ev.name == TIMER_HINT:
+            self._update(hint="")
+            return
         state = self._snap.state
         handler = getattr(self, f"_on_{state.value}")
         if not handler(ev):
@@ -185,6 +221,7 @@ class Flow:
     def _on_checking(self, ev: Event) -> bool:
         if isinstance(ev, DeviceReady) and ev.device in self._pending:
             self._pending.discard(ev.device)
+            self._update(progress=1 - len(self._pending) / len(DEVICES))
             if not self._pending:
                 self._continue_after_check()
             return True
@@ -213,8 +250,8 @@ class Flow:
             return True
         if isinstance(ev, ButtonPressed):
             if ev.button == BTN_CANCEL:
-                self._scheduler.cancel(TIMER_TICK)
-                self._enter_ready()
+                self._scheduler.cancel(TIMER_TICK)  # the countdown waits while held
+                self._start_hold(BTN_CANCEL)
             return True
         return self._device_failure(ev)
 
@@ -232,6 +269,10 @@ class Flow:
         return self._device_failure(ev)
 
     def _on_assembling(self, ev: Event) -> bool:
+        if isinstance(ev, Progress):
+            # building and saving form one bar: photos read, then files written
+            self._update(progress=ev.done / self._task_steps())
+            return True
         if isinstance(ev, AssemblyDone):
             self._fixing = None
             self._collage = ev.image
@@ -245,6 +286,9 @@ class Flow:
         return self._device_failure(ev)
 
     def _on_saving(self, ev: Event) -> bool:
+        if isinstance(ev, Progress):
+            self._update(progress=(len(self._images) + ev.done) / self._task_steps())
+            return True
         if isinstance(ev, SaveDone):
             self._fixing = None
             self._enter_result(self._collage)
@@ -285,11 +329,7 @@ class Flow:
             if ev.button == BTN_CONTINUE and Action.RETRY in actions:
                 self._enter_verifying()
             elif ev.button == BTN_CANCEL and Action.CANCEL in actions:
-                self._resume = Resume.NONE
-                self._fixing = None
-                self._images = []
-                self._collage = None
-                self._enter_checking()
+                self._start_hold(BTN_CANCEL)
             return True
         if isinstance(ev, PrintDone) and self._resume == Resume.PRINT:
             # The printer firmware kept the failed job and printed it once the cause was
@@ -300,7 +340,7 @@ class Flow:
                 self._enter_fixed()
             return True
         if isinstance(ev, (DeviceFailed, DeviceReady, TimerExpired, CaptureDone, PrintDone,
-                           AssemblyDone, AssemblyFailed, SaveDone)):
+                           AssemblyDone, AssemblyFailed, SaveDone, Progress)):
             return True  # late results are irrelevant; only the operator's confirmation counts
         return False
 
@@ -337,6 +377,35 @@ class Flow:
             return True
         return self._device_failure(ev)
 
+    # ---- holding "Abbrechen" ---------------------------------------------------------------
+
+    def _start_hold(self, button: int) -> None:
+        self._scheduler.cancel(TIMER_HINT)
+        self._update(holding=button, hint="")
+        self._scheduler.start(TIMER_HOLD, HOLD_SECONDS)
+
+    def _on_release(self, ev: ButtonReleased) -> None:
+        if not self._snap.holding or ev.button != self._snap.holding:
+            return  # releasing a button without hold action: nothing to do
+        # released too early: nothing is cancelled, the guest learns to hold
+        self._scheduler.cancel(TIMER_HOLD)
+        self._update(holding=0, hint=HINT_HOLD)
+        self._scheduler.start(TIMER_HINT, HINT_SECONDS)
+        if self._snap.state == State.COUNTDOWN:
+            self._scheduler.start(TIMER_TICK, 1.0, repeat=True)
+
+    def _cancel_current(self) -> None:
+        """The held "Abbrechen": discard the session (countdown) or the failed operation."""
+        if self._snap.state == State.COUNTDOWN:
+            self._scheduler.cancel(TIMER_TICK)
+            self._enter_ready()
+        elif self._snap.state == State.ERROR:
+            self._resume = Resume.NONE
+            self._fixing = None
+            self._images = []
+            self._collage = None
+            self._enter_checking()
+
     def _device_failure(self, ev: Event) -> bool:
         """Device failures lead from any state to the error display."""
         if isinstance(ev, DeviceFailed):
@@ -352,7 +421,7 @@ class Flow:
 
     def _enter_checking(self) -> None:
         self._pending = set(DEVICES)
-        self._set(State.CHECKING, labels=())
+        self._set(State.CHECKING, labels=(), progress=0.0, progress_step=1 / len(DEVICES))
         self._storage.check()
         self._camera.check()
         self._printer.check()
@@ -385,12 +454,20 @@ class Flow:
         self._set(State.CAPTURING, countdown=0, labels=())
         self._camera.capture(len(self._images))
 
+    def _task_steps(self) -> int:
+        """Steps of building and saving: every photo read, every file written (+ collage)."""
+        return 2 * len(self._images) + 1
+
     def _enter_assembling(self) -> None:
-        self._set(State.ASSEMBLING, shot=len(self._images), labels=())
+        self._set(State.ASSEMBLING, shot=len(self._images), labels=(), progress=0.0,
+                  progress_step=1 / self._task_steps())
         self._assembler.assemble(list(self._images))
 
     def _enter_saving(self) -> None:
-        self._set(State.SAVING, labels=())
+        # the collage is shown already while saving (saving takes ~5 s on a slow stick)
+        self._set(State.SAVING, labels=(), collage=self._collage,
+                  progress=len(self._images) / self._task_steps(),
+                  progress_step=1 / self._task_steps())
         self._storage.save(list(self._images), self._collage)
 
     def _enter_result(self, collage: bytes) -> None:
@@ -448,6 +525,16 @@ class Flow:
             changes.setdefault("error", None)
         if state != State.ERROR:
             changes.setdefault("not_fixed", False)
+        if state != self._snap.state or state == State.COUNTDOWN:
+            # a new state (or the next photo) ends a hold and its hint
+            if self._snap.holding:
+                self._scheduler.cancel(TIMER_HOLD)
+            changes.setdefault("holding", 0)
+        if state != self._snap.state:
+            changes.setdefault("hint", "")
+        if state not in (State.CHECKING, State.ASSEMBLING, State.SAVING):
+            changes.setdefault("progress", -1.0)
+            changes.setdefault("progress_step", 0.0)
         if state in (State.READY, State.CHECKING):
             changes.setdefault("collage", None)
             changes.setdefault("shot", 0)

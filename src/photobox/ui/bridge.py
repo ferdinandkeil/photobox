@@ -14,8 +14,8 @@ from PyQt5.QtGui import QImage
 from PyQt5.QtQuick import QQuickImageProvider
 
 from photobox.core.errors import Action
-from photobox.core.events import ButtonPressed
-from photobox.core.flow import Flow, Snapshot
+from photobox.core.events import ButtonPressed, ButtonReleased
+from photobox.core.flow import HOLD_SECONDS, Flow, Snapshot
 from photobox.core.ports import PreviewSource
 from photobox.ui.guide_files import guide_path
 
@@ -42,9 +42,12 @@ class Bridge(QObject):
     panelChanged = pyqtSignal()
     _frameArrived = pyqtSignal()
 
-    def __init__(self, flow: Flow, preview: PreviewSource, panel=None, parent=None):
+    def __init__(self, flow: Flow, preview: PreviewSource, panel=None, parent=None,
+                 style: str = "standard", dark_ready: bool = False):
         super().__init__(parent)
         self._flow = flow
+        self._style = style
+        self._dark_ready = dark_ready
         self._snap: Snapshot = flow.snapshot
         self._preview_seq = 0
         self._collage_seq = 0
@@ -62,6 +65,10 @@ class Bridge(QObject):
     def pressButton(self, button: int) -> None:
         self._flow.handle(ButtonPressed(button))
 
+    @pyqtSlot(int)
+    def releaseButton(self, button: int) -> None:  # noqa: N802 (Qt naming)
+        self._flow.handle(ButtonReleased(button))
+
     # ---- properties for QML ---------------------------------------------------------------
 
     @pyqtProperty(str, notify=changed)
@@ -75,6 +82,20 @@ class Bridge(QObject):
     @pyqtProperty(int, notify=changed)
     def shot(self) -> int:
         return self._snap.shot
+
+    @pyqtProperty(str, constant=True)
+    def style(self) -> str:
+        """Style of the user interface ([ui] style in photobox.toml)."""
+        return self._style
+
+    @pyqtProperty(bool, constant=True)
+    def darkReady(self) -> bool:  # noqa: N802 (Qt naming)
+        """Dark start screen ([ui] dark_ready)."""
+        return self._dark_ready
+
+    @pyqtProperty(bool, constant=True)
+    def printingEnabled(self) -> bool:  # noqa: N802 (Qt naming)
+        return self._flow.printing_enabled
 
     @pyqtProperty(int, notify=changed)
     def shots(self) -> int:
@@ -102,6 +123,33 @@ class Bridge(QObject):
         """URL of a guide's QML file, "" if there is no such guide."""
         path = guide_path(name)
         return QUrl.fromLocalFile(str(path)).toString() if path else ""
+
+    @pyqtProperty(int, notify=changed)
+    def holding(self) -> int:
+        """Button being held for a hold action ("Abbrechen"), 0 = none."""
+        return self._snap.holding
+
+    @pyqtProperty(float, constant=True)
+    def holdSeconds(self) -> float:  # noqa: N802 (Qt naming)
+        return HOLD_SECONDS
+
+    @pyqtProperty(float, constant=True)
+    def resultSeconds(self) -> float:  # noqa: N802 (Qt naming)
+        """Time until the result returns to ready by itself."""
+        return self._flow.result_seconds
+
+    @pyqtProperty(str, notify=changed)
+    def hint(self) -> str:
+        return self._snap.hint
+
+    @pyqtProperty(float, notify=changed)
+    def progress(self) -> float:
+        """Progress of the running task 0..1, -1 = not measurable."""
+        return self._snap.progress
+
+    @pyqtProperty(float, notify=changed)
+    def progressStep(self) -> float:  # noqa: N802 (Qt naming)
+        return self._snap.progress_step
 
     @pyqtProperty(str, notify=changed)
     def checkText(self) -> str:

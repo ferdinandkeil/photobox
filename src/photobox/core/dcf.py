@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 DCIM = "DCIM"
@@ -61,8 +62,10 @@ def file_name(number: int) -> str:
     return f"{PREFIX}{number:04d}.JPG"
 
 
-def save_session(root: Path, photos: list[bytes], collage: bytes) -> list[Path]:
-    """Write the photos and the collage as one block of consecutive numbers."""
+def save_session(root: Path, photos: list[bytes], collage: bytes,
+                 progress: Callable[[int, int], None] | None = None) -> list[Path]:
+    """Write the photos and the collage as one block of consecutive numbers.
+    `progress(done, total)` is called after each file."""
     files = list(photos) + [collage]
     first = next_block(root, len(files))
     target = folder(root)
@@ -72,6 +75,8 @@ def save_session(root: Path, photos: list[bytes], collage: bytes) -> list[Path]:
         path = target / file_name(first + offset)
         _write_atomic(path, data)
         paths.append(path)
+        if progress:
+            progress(offset + 1, len(files))
     _fsync_dir(target)
     return paths
 

@@ -4,7 +4,8 @@ from photobox.core.config import Config, FlowConfig
 from photobox.core.errors import CATALOG, UNKNOWN_ID, lookup
 from photobox.core.events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone,
                                   DeviceFailed, DeviceReady, PrintDone, SaveDone, TimerExpired)
-from photobox.core.flow import (BTN_CANCEL, BTN_CONTINUE, BTN_PRINT, BTN_TRIGGER, TIMER_FIXED,
+from photobox.core.flow import (BTN_CANCEL, BTN_CONTINUE, BTN_PRINT, BTN_TRIGGER, HINT_HOLD,
+                                TIMER_FIXED, TIMER_HINT, TIMER_HOLD,
                                 TIMER_RESULT, TIMER_TICK, Flow, State)
 
 from .fakes import (FakeAssembler, FakeCamera, FakePanel, FakePrinter, FakeScheduler,
@@ -36,6 +37,10 @@ class Rig:
         self.flow.start()
         assert self.state == State.STARTUP
         self.send(ButtonPressed(BTN_CONTINUE))
+
+    def hold(self, button):
+        """Press and hold a button until the hold time has passed."""
+        self.send(ButtonPressed(button), TimerExpired(TIMER_HOLD))
 
     def all_ready(self):
         self.send(*(DeviceReady(d) for d in ("storage", "camera", "printer")))
@@ -122,7 +127,8 @@ def test_countdown_values_and_flash(rig):
 
 def test_cancel_during_countdown(rig):
     rig.all_ready()
-    rig.send(ButtonPressed(BTN_TRIGGER), ButtonPressed(BTN_CANCEL))
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    rig.hold(BTN_CANCEL)
     assert rig.state == State.READY
     assert TIMER_TICK not in rig.scheduler.running
 
@@ -189,7 +195,7 @@ def test_printer_error_then_cancel_returns_to_ready(rig):
     rig.all_ready()
     rig.run_session()
     rig.send(ButtonPressed(BTN_PRINT), DeviceFailed("printer", "printer.no_tray"))
-    rig.send(ButtonPressed(BTN_CANCEL))
+    rig.hold(BTN_CANCEL)
     rig.all_ready()
     assert rig.state == State.READY
     assert rig.printer.calls.count(("print", b"collage")) == 1
@@ -300,7 +306,7 @@ def test_cancel_after_camera_error_discards_session(rig):
     rig.tick_until_capture()
     rig.send(CaptureDone(0, b"img0"))
     rig.send(DeviceFailed("camera", "camera.capture_failed"))
-    rig.send(ButtonPressed(BTN_CANCEL))
+    rig.hold(BTN_CANCEL)
     rig.all_ready()
     assert rig.state == State.READY
     rig.send(ButtonPressed(BTN_TRIGGER))
@@ -405,7 +411,7 @@ def test_flash_levels_standby_preview_capture(rig):
     assert rig.panel.flash == 1.0
     rig.send(CaptureDone(0, b"x"))
     assert rig.panel.flash == 0.2  # next countdown
-    rig.send(ButtonPressed(BTN_CANCEL))
+    rig.hold(BTN_CANCEL)
     assert rig.state == State.READY and rig.panel.flash == 0.02
 
 
@@ -444,3 +450,71 @@ def test_startup_shows_checklist_until_go():
     r.send(ButtonPressed(BTN_CONTINUE))
     assert r.state == State.CHECKING
     assert ("check",) in r.camera.calls
+
+
+def test_progress_of_device_check(rig):
+    assert rig.flow.snapshot.progress == 0
+    rig.send(DeviceReady("camera"))
+    assert abs(rig.flow.snapshot.progress - 1 / 3) < 1e-9
+    rig.all_ready()
+    assert rig.state == State.READY and rig.flow.snapshot.progress == -1
+
+
+def test_progress_of_building_and_saving_is_one_bar(rig):
+    from photobox.core.events import Progress
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(4):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, b"x"))
+    assert rig.state == State.ASSEMBLING and rig.flow.snapshot.progress_step == 1 / 9
+    rig.send(Progress(4, 4))
+    assert rig.flow.snapshot.progress == 4 / 9
+    rig.send(AssemblyDone(b"collage"))
+    assert rig.state == State.SAVING and rig.flow.snapshot.progress == 4 / 9
+    rig.send(Progress(5, 5))
+    assert rig.flow.snapshot.progress == 1
+    rig.send(SaveDone(1))
+    assert rig.state == State.RESULT and rig.flow.snapshot.progress == -1
+
+
+def test_collage_is_shown_while_saving(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(4):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, b"x"))
+    rig.send(AssemblyDone(b"collage"))
+    assert rig.state == State.SAVING
+    assert rig.flow.snapshot.collage == b"collage"
+    assert rig.panel.lights == set()  # "Drucken" and "Fertig" only after saving
+
+
+
+def test_short_press_on_cancel_only_shows_hint_and_countdown_goes_on(rig):
+    from photobox.core.events import ButtonReleased
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER), ButtonPressed(BTN_CANCEL))
+    snap = rig.flow.snapshot
+    assert snap.holding == BTN_CANCEL and TIMER_TICK not in rig.scheduler.running  # paused
+    rig.send(ButtonReleased(BTN_CANCEL))
+    snap = rig.flow.snapshot
+    assert rig.state == State.COUNTDOWN and snap.holding == 0 and snap.hint == HINT_HOLD
+    assert TIMER_TICK in rig.scheduler.running and TIMER_HOLD not in rig.scheduler.running
+    rig.send(TimerExpired(TIMER_HINT))
+    assert rig.flow.snapshot.hint == ""
+
+
+def test_hold_timer_after_release_does_nothing(rig):
+    from photobox.core.events import ButtonReleased
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER), ButtonPressed(BTN_CANCEL), ButtonReleased(BTN_CANCEL))
+    rig.send(TimerExpired(TIMER_HOLD))  # late timer event
+    assert rig.state == State.COUNTDOWN
+
+
+def test_releasing_other_buttons_is_ignored_quietly(rig, caplog):
+    from photobox.core.events import ButtonReleased
+    rig.all_ready()
+    rig.send(ButtonReleased(BTN_TRIGGER))
+    assert rig.state == State.READY and "not expected" not in caplog.text

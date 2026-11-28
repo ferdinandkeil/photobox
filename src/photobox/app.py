@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from photobox import __version__
-from photobox.core.config import load_config
+from photobox.core.config import load_config, repair_config
 from photobox.core.logs import LOG_DIRNAME, setup_logging
 
 log = logging.getLogger("photobox")
@@ -86,6 +86,11 @@ class SimApp:
             log.warning("config: %s", warning)
         if loaded.source:
             log.info("config loaded from %s", loaded.source)
+        repaired = repair_config(config_dir, loaded)
+        if repaired:
+            log.info("config: %s", repaired)
+        self.style = loaded.config.ui.style
+        self.dark_ready = loaded.config.ui.dark_ready
 
         if "camera" in real:
             from photobox.devices.real.camera import GPhotoCamera
@@ -109,7 +114,8 @@ class SimApp:
         self.pump.connect_handler(self.flow.handle)
 
         # Parent the QML-facing objects so they outlive the QML engine during shutdown
-        self.bridge = Bridge(self.flow, self.camera, self.panel, parent)
+        self.bridge = Bridge(self.flow, self.camera, self.panel, parent, style=self.style,
+                             dark_ready=self.dark_ready)
         self.sim_control = SimControl(self.faults, parent)
 
         self.engine = QQmlApplicationEngine(parent)
@@ -162,6 +168,11 @@ def main(argv: list[str] | None = None) -> int:
         log.error("%s", exc)
         return 1
     if args.fullscreen:
+        # On the box: no simulation bar, no mouse pointer (whatever the screen resolution)
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtGui import QCursor
+        sim.window.setProperty("simulation", False)
+        app.setOverrideCursor(QCursor(Qt.BlankCursor))
         sim.window.showFullScreen()
 
     # Let Python handle SIGINT/SIGTERM while Qt's event loop runs

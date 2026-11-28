@@ -15,7 +15,7 @@ import logging
 import time
 from pathlib import Path
 
-from photobox.core.events import ButtonPressed
+from photobox.core.events import ButtonPressed, ButtonReleased
 from photobox.core.ports import EventSink, Panel
 
 log = logging.getLogger(__name__)
@@ -109,6 +109,7 @@ class GpioPanel(Panel):
         for number, pin in BUTTON_PINS.items():
             button = gpio.Button(pin, pull_up=True, bounce_time=BOUNCE_SECONDS)
             button.when_pressed = self._make_handler(number)
+            button.when_released = self._make_release_handler(number)
             self._buttons[number] = button
         log.info("GPIO panel ready (buttons %s, lights %s, flash GPIO %d)",
                  BUTTON_PINS, LIGHT_PINS, FLASH_PIN)
@@ -116,6 +117,11 @@ class GpioPanel(Panel):
     def _make_handler(self, number: int):
         def handler():
             self._sink(ButtonPressed(number))  # called on a gpiozero thread
+        return handler
+
+    def _make_release_handler(self, number: int):
+        def handler():
+            self._sink(ButtonReleased(number))  # "Abbrechen" has to be held
         return handler
 
     def set_lights(self, lit: frozenset[int]) -> None:
