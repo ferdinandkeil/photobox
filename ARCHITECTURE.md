@@ -207,7 +207,7 @@ Sicherheitsrand von mindestens 6 mm ein (gemessener Beschnitt: 3 bis 6 mm, ungle
   `config.txt`, Ansteuerung über `/sys/class/pwm`). Software-PWM flackerte unter Last sichtbar.
   Mit dem Overlay liegt GPIO 18 schon beim Booten als PWM-Ausgang auf „low“ (ein schwebender
   Pin hatte den Blitz im Test eingeschaltet).
-- Helligkeit je Zustand (konfigurierbar unter `[flash]`): Bereitschaft 5 %, Live-Vorschau
+- Helligkeit je Zustand (konfigurierbar unter `[flash]`): Bereitschaft 2 %, Live-Vorschau
   (Countdown) 20 %, Aufnahme 100 %.
 - Entprellung in der Software (die Platine hat zusätzlich RC-Glieder).
 - Relais (GPIO 9), 5-V-Ausgang (GPIO 6) und die Echtzeituhr werden nicht genutzt.

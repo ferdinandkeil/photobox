@@ -37,7 +37,7 @@ class CameraConfig:
 class FlashConfig:
     """LED flash brightness, 0.0–1.0."""
 
-    idle: float = 0.05  # standby, every state without live view
+    idle: float = 0.02  # standby, every state without live view (chosen on the device)
     preview: float = 0.2  # live view during the countdown
     capture: float = 1.0  # taking the photo
 
