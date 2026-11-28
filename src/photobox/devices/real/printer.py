@@ -174,6 +174,9 @@ class CupsPrinter(Printer):
         self._spool = spool_dir or Path(tempfile.gettempdir())
         self._jobs: queue.Queue = queue.Queue()
         self._deferred: PrintFailed | None = None  # error of a print finishing in the background
+        # A job was cancelled after a printer error: the firmware may still print its data.
+        # Only then does a busy printer mean "retained job" (otherwise it is just finishing).
+        self._aborted_job = False
         self._thread = threading.Thread(target=self._work, name="printer", daemon=True)
         self._thread.start()
 
@@ -227,12 +230,18 @@ class CupsPrinter(Printer):
         self._attach(conn)
         status = self._answered_status()
         if not status.idle and not status.error:
-            # The firmware kept the data of the failed job and prints it now: no new job
-            log.info("printer busy (%s): finishing the retained job instead of printing again",
-                     status.state)
-            self._sink(PrintDone())  # it is printing already: release the box like a new job
-            self._finish_in_background("retained job", self._retained_timeout)
-            return
+            if self._aborted_job:
+                # The firmware kept the data of the failed job and prints it now: no new job
+                log.info("printer busy (%s): finishing the retained job instead of printing again",
+                         status.state)
+                self._aborted_job = False
+                self._sink(PrintDone())  # it is printing already: release the box
+                self._finish_in_background("retained job", self._retained_timeout)
+                return
+            # Some other print is still finishing (e.g. from before a restart): wait for it
+            log.info("printer busy (%s), waiting before printing", status.state)
+            self._wait_until_idle(self._finish_timeout)
+            status = self._answered_status()
         if status.error:
             self._helper.reset()
             status = self._helper.status()
@@ -244,9 +253,14 @@ class CupsPrinter(Printer):
         try:
             job = conn.printFile(QUEUE, str(path), "photobox", PRINT_OPTIONS)
             log.info("print job %d submitted", job)
-            self._follow_job(conn, job)
+            try:
+                self._follow_job(conn, job)
+            except PrintFailed:
+                self._aborted_job = True
+                raise
         finally:
             path.unlink(missing_ok=True)
+        self._aborted_job = False
         # Handed over without error: the next guest may start. The printer needs about a minute
         # more; this worker waits for it, so a following print starts only afterwards.
         log.info("print job %d handed over to the printer", job)

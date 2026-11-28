@@ -167,11 +167,24 @@ def test_print_error_cancels_job_and_reports_code(rig):
 
 
 def test_retained_job_is_not_printed_twice(rig):
-    # The firmware prints the kept data by itself once the tray is fixed
+    # First print fails (tray), job is cancelled ...
+    rig.cups.printer_states = [{"printer-state": 5,
+                                "printer-state-message": "Printer error: No Paper (03)"}]
+    rig.printer.print_image(collage())
+    assert rig.wait()[0].error_id == "printer.no_tray"
+    # ... the tray is fixed and the firmware prints the kept data by itself
     rig.helper.statuses = [Status("Feeding Paper"), Status("Printing Yellow"), Status("Idle")]
     rig.printer.print_image(collage())
+    assert rig.wait(2)[1] == PrintDone()
+    assert len(rig.cups.printed) == 1  # only the first, failed submission
+
+
+def test_busy_printer_without_previous_error_is_waited_for(rig):
+    # e.g. a print from before a restart is still finishing: wait, then print normally
+    rig.helper.statuses = [Status("Printing Cyan"), Status("Printing LAMINATE"), Status("Idle")]
+    rig.printer.print_image(collage())
     assert rig.wait() == [PrintDone()]
-    assert rig.cups.printed == []
+    assert len(rig.cups.printed) == 1
 
 
 def test_pending_firmware_error_is_reset_before_printing(rig):
