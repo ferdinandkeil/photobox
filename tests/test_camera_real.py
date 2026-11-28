@@ -69,10 +69,16 @@ def test_capture_switches_live_view_off_and_on(h):
 
 
 def test_camera_not_connected(h):
-    h.b.init_error = -105
+    h.b.detected = [("Mass Storage Camera", "disk:/media/pi/PHOTOBOX")]  # only the stick
     h.camera.check()
     assert h.wait_events(1) == [DeviceFailed("camera", "camera.not_found",
                                              "connect: [-105] fake error")]
+
+
+def test_usb_camera_chosen_over_mass_storage(h):
+    h.camera.check()
+    h.wait_events(1)
+    assert h.log_of("init") == [("init", "usb:001,008")]
 
 
 def test_timeout_on_connect_means_hung(h):

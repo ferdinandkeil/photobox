@@ -75,6 +75,19 @@ class FakeCameraBehaviour:
         self.lock = threading.Lock()
 
 
+class _Lookup(list):
+    """CameraAbilitiesList / PortInfoList stand-in."""
+
+    def load(self):
+        pass
+
+    def lookup_model(self, name):
+        return self.index(name)
+
+    def lookup_path(self, path):
+        return self.index(path)
+
+
 class FakeGPhoto2:
     """Module-like object: pass as `gp=` to GPhotoCamera."""
 
@@ -84,9 +97,28 @@ class FakeGPhoto2:
 
     def __init__(self):
         self.behaviour = FakeCameraBehaviour()
+        b = self.behaviour
+        # Like on the device: our own stick with a DCIM folder is listed first
+        b.detected = [("Mass Storage Camera", "disk:/media/pi/PHOTOBOX"),
+                      ("Canon EOS 1000D", "usb:001,008")]
 
-    def Camera(self):  # noqa: N802 (mirrors the gphoto2 API)
-        return _FakeCamera(self.behaviour)
+        class CameraFactory:
+            def __call__(self_inner):
+                return _FakeCamera(b)
+
+            @staticmethod
+            def autodetect():
+                return list(b.detected)
+
+        self.Camera = CameraFactory()
+
+    @staticmethod
+    def CameraAbilitiesList():  # noqa: N802
+        return _Lookup(["Mass Storage Camera", "Canon EOS 1000D"])
+
+    @staticmethod
+    def PortInfoList():  # noqa: N802
+        return _Lookup(["disk:/media/pi/PHOTOBOX", "usb:001,008"])
 
 
 class _FakeCamera:
@@ -99,8 +131,14 @@ class _FakeCamera:
         with self._b.lock:
             self._b.log.append(entry)
 
+    def set_abilities(self, abilities):
+        self.abilities = abilities
+
+    def set_port_info(self, port):
+        self.port = port
+
     def init(self):
-        self._log("init")
+        self._log("init", getattr(self, "port", None))
         if self._b.init_error is not None:
             raise GPhoto2Error(self._b.init_error)
 

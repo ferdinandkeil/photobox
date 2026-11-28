@@ -9,6 +9,9 @@ commands the thread fetches live view frames. Findings of the device test (docs/
 - A process dying during live view can leave the camera hung until it is power-cycled,
   so the session is always closed, also on errors.
 - The CameraFile object must be kept alive while its data is read.
+- libgphoto2 also reports mounted volumes with a DCIM folder as "Mass Storage Camera"
+  (port "disk:…") – including our own USB stick. The camera is therefore selected
+  explicitly by its USB port instead of taking the first camera found.
 """
 
 from __future__ import annotations
@@ -144,7 +147,15 @@ class GPhotoCamera(Camera, PreviewSource):
 
     def _connect(self) -> None:
         cam = self._gp.Camera()
+        name, port = self._find_usb_camera()
+        abilities = self._gp.CameraAbilitiesList()
+        abilities.load()
+        cam.set_abilities(abilities[abilities.lookup_model(name)])
+        ports = self._gp.PortInfoList()
+        ports.load()
+        cam.set_port_info(ports[ports.lookup_path(port)])
         cam.init()
+        log.info("camera %s on %s", name, port)
         self._cam = cam
         self._preview_errors = 0
         summary = self._settings({
@@ -156,6 +167,13 @@ class GPhotoCamera(Camera, PreviewSource):
         })
         log.info("camera connected, settings: %s", summary)
         self._set("viewfinder", 1)
+
+    def _find_usb_camera(self) -> tuple[str, str]:
+        """First camera on a USB port; mass storage volumes ("disk:") are ignored."""
+        for name, port in self._gp.Camera.autodetect():
+            if port.startswith("usb:"):
+                return name, port
+        raise self._gp.GPhoto2Error(GP_ERROR_MODEL_NOT_FOUND)
 
     def _settings(self, values: dict[str, str]) -> str:
         """Apply settings that exist on this camera; unknown names are logged and skipped."""
