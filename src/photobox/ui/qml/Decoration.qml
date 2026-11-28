@@ -5,8 +5,10 @@ import QtQuick 2.15
 Canvas {
     id: deco
     property string kind: "none"
+    property bool dark: false  // dark start screen: light snow instead of grey
     anchors.fill: parent
     onKindChanged: requestPaint()
+    onDarkChanged: requestPaint()
     onWidthChanged: requestPaint()
 
     // deterministic pseudo random numbers, the same picture every time
@@ -115,6 +117,46 @@ Canvas {
             }
             balloon(ctx, 90, 200, 56, "#ff5d8f"); balloon(ctx, 185, 270, 44, "#ffc43d")
             balloon(ctx, W - 95, 200, 56, "#7b5cff"); balloon(ctx, W - 190, 270, 44, "#1fc8a3")
+        } else if (kind === "christmas") {
+            // snowflakes all over the edges
+            var flake = dark ? "#e8f1f8" : "#b8c9d6"
+            for (var f = 0; f < 34; ++f) {
+                var fx = rnd() * W, fy = rnd() * (H - 140), fr = 8 + rnd() * 16
+                if (fx > W * 0.22 && fx < W * 0.78 && fy > H * 0.25 && fy < H * 0.72) continue
+                ctx.save(); ctx.translate(fx, fy); ctx.rotate(rnd())
+                ctx.strokeStyle = flake; ctx.lineWidth = 3; ctx.lineCap = "round"
+                for (var arm = 0; arm < 6; ++arm) {
+                    ctx.rotate(Math.PI / 3)
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, fr)
+                    ctx.moveTo(0, fr * 0.55); ctx.lineTo(fr * 0.25, fr * 0.8)
+                    ctx.moveTo(0, fr * 0.55); ctx.lineTo(-fr * 0.25, fr * 0.8)
+                    ctx.stroke()
+                }
+                ctx.restore()
+            }
+            // fir branch along the top left with baubles
+            function needles(x0, y0, x1, y1) {
+                var n = 26
+                for (var k = 0; k < n; ++k) {
+                    var p = k / n, x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p
+                    leaf(ctx, x, y, 46 - 20 * p, -0.6 + (k % 2 ? 0 : 1.9), k % 3 ? "#1f6f43" : "#2e8b57")
+                }
+            }
+            needles(-20, 40, 420, 120)
+            needles(W + 20, 40, W - 420, 120)
+            var baubles = [[150, 95, "#b3202a"], [300, 118, "#d4a537"], [W - 150, 95, "#d4a537"],
+                           [W - 300, 118, "#b3202a"]]
+            for (var bb = 0; bb < baubles.length; ++bb) {
+                var bx2 = baubles[bb][0], by2 = baubles[bb][1] + 70
+                ctx.beginPath(); ctx.moveTo(bx2, baubles[bb][1]); ctx.lineTo(bx2, by2 - 30)
+                ctx.strokeStyle = "#d4a537"; ctx.lineWidth = 2; ctx.stroke()
+                ctx.fillStyle = "#d4a537"; ctx.fillRect(bx2 - 7, by2 - 34, 14, 10)
+                ctx.beginPath(); ctx.arc(bx2, by2, 28, 0, 2 * Math.PI)
+                ctx.fillStyle = baubles[bb][2]; ctx.fill()
+                ctx.beginPath(); ctx.arc(bx2 - 9, by2 - 9, 8, 0, 2 * Math.PI)
+                ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fill()
+            }
+            star5(ctx, 90, H * 0.55, 26, "#d4a537"); star5(ctx, W - 90, H * 0.6, 22, "#d4a537")
         } else if (kind === "rock") {
             // checkerboard bands
             var sq = 40

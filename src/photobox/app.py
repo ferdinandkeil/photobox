@@ -90,6 +90,7 @@ class SimApp:
         if repaired:
             log.info("config: %s", repaired)
         self.style = loaded.config.ui.style
+        self.dark_ready = loaded.config.ui.dark_ready
 
         if "camera" in real:
             from photobox.devices.real.camera import GPhotoCamera
@@ -113,7 +114,8 @@ class SimApp:
         self.pump.connect_handler(self.flow.handle)
 
         # Parent the QML-facing objects so they outlive the QML engine during shutdown
-        self.bridge = Bridge(self.flow, self.camera, self.panel, parent, style=self.style)
+        self.bridge = Bridge(self.flow, self.camera, self.panel, parent, style=self.style,
+                             dark_ready=self.dark_ready)
         self.sim_control = SimControl(self.faults, parent)
 
         self.engine = QQmlApplicationEngine(parent)

@@ -17,8 +17,8 @@ Window {
 
     readonly property int barHeight: simulation ? 90 : 0
 
-    Theme { id: theme; name: bridge.style }
-    readonly property var s: theme.s
+    Theme { id: theme; name: bridge.style; dark: bridge.darkReady && bridge.state === "ready" }
+    readonly property var s: theme.c
     readonly property var service: theme.service
     readonly property bool serviceScreen: ["startup", "checking", "error", "verifying", "fixed"]
                                           .indexOf(bridge.state) >= 0
@@ -48,6 +48,7 @@ Window {
         Decoration {  // only on the start screen; it must not cover titles, guides or photos
             anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttonBar.top }
             kind: bridge.state === "ready" ? root.s.deco : "none"
+            dark: !!root.s.isDark
         }
 
         Loader {
@@ -74,7 +75,7 @@ Window {
         ButtonBar {
             id: buttonBar
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            theme: theme
+            s: root.s
             labels: bridge.labels
         }
     }

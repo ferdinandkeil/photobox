@@ -43,10 +43,11 @@ class Bridge(QObject):
     _frameArrived = pyqtSignal()
 
     def __init__(self, flow: Flow, preview: PreviewSource, panel=None, parent=None,
-                 style: str = "standard"):
+                 style: str = "standard", dark_ready: bool = False):
         super().__init__(parent)
         self._flow = flow
         self._style = style
+        self._dark_ready = dark_ready
         self._snap: Snapshot = flow.snapshot
         self._preview_seq = 0
         self._collage_seq = 0
@@ -82,6 +83,11 @@ class Bridge(QObject):
     def style(self) -> str:
         """Style of the user interface ([ui] style in photobox.toml)."""
         return self._style
+
+    @pyqtProperty(bool, constant=True)
+    def darkReady(self) -> bool:  # noqa: N802 (Qt naming)
+        """Dark start screen ([ui] dark_ready)."""
+        return self._dark_ready
 
     @pyqtProperty(bool, constant=True)
     def printingEnabled(self) -> bool:  # noqa: N802 (Qt naming)

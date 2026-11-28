@@ -131,3 +131,9 @@ def test_strings_round_trip():
     import tomllib
     data = tomllib.loads(render_config(config))
     assert data["camera"]["focusmode"] == 'A "quoted" \\ value'
+
+
+def test_dark_ready_and_christmas(tmp_path):
+    write(tmp_path, '[ui]\nstyle = "weihnachten"\ndark_ready = true\n')
+    ui = load_config(tmp_path).config.ui
+    assert ui.style == "weihnachten" and ui.dark_ready is True

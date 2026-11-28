@@ -59,6 +59,7 @@ def sample_image(n: int, size=(1200, 800)) -> bytes:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="photobox-style-preview", description=__doc__.splitlines()[0])
     parser.add_argument("--style", choices=STYLES, default=STYLES[0])
+    parser.add_argument("--dark", action="store_true", help="dark start screen")
     parser.add_argument("--screenshots", type=Path,
                         help="save every screen of the style to this directory and quit")
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
@@ -83,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
             super().__init__(parent)
             self._style = args.style
             self._screen = "Bereit"
+            self._dark = args.dark
             self._step = 0
             # demonstrate the progress bars: one step every 0.9 s, then again from the start
             self._timer = QTimer(self, interval=900)
@@ -120,6 +122,15 @@ def main(argv: list[str] | None = None) -> int:
         @style.setter
         def style(self, value):
             self._style = value
+            self.changed.emit()
+
+        @pyqtProperty(bool, notify=changed)
+        def darkReady(self):  # noqa: N802 (Qt naming)
+            return self._dark
+
+        @darkReady.setter
+        def darkReady(self, value):  # noqa: N802
+            self._dark = value
             self.changed.emit()
 
         @pyqtProperty(str, notify=changed)
@@ -227,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
 
         def shoot(i=0):
             if i > 0:
-                window.grabWindow().save(str(args.screenshots / f"{args.style}-{i:02d}-{names[i - 1]}.png"))
+                window.grabWindow().save(str(args.screenshots / f"{args.style}{'-dunkel' if args.dark else ''}-{i:02d}-{names[i - 1]}.png"))
             if i == len(names):
                 app.quit()
                 return

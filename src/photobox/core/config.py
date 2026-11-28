@@ -19,7 +19,7 @@ CONFIG_FILENAME = "photobox.toml"
 BACKUP_SUFFIX = ".fehlerhaft"
 
 # Styles of the user interface (ui/qml/styles); names without umlauts, easy to type anywhere
-STYLES = ("standard", "disco", "hochzeit", "geburtstag", "rocknroll")
+STYLES = ("standard", "disco", "hochzeit", "geburtstag", "rocknroll", "weihnachten")
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class UiConfig:
     """Look of the user interface."""
 
     style: str = "standard"
+    dark_ready: bool = False  # dark start screen, e.g. for evening events
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,7 @@ _CHOICES: dict[tuple[str, str], tuple[str, ...]] = {
 _COMMENTS: dict[str, str] = {
     "ui": "Aussehen der Oberfläche",
     "ui.style": "Stil: " + ", ".join(f'"{name}"' for name in STYLES),
+    "ui.dark_ready": "Startbildschirm dunkel: true oder false",
     "flow": "Ablauf eines Durchgangs (Zeiten in Sekunden)",
     "flow.shots": "Anzahl Fotos pro Durchgang (1 bis 4)",
     "flow.countdown_first": "Countdown vor dem ersten Foto (1 bis 30)",

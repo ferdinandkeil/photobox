@@ -7,10 +7,9 @@ import QtQuick 2.15
 
 Item {
     id: bar
-    property var theme  // Theme.qml
+    property var s  // colours of the style (Theme.c)
     property var labels: []  // label of buttons 1–4, "" = button has no function
     readonly property var positions: ({4: 0.11, 3: 0.24, 2: 0.77, 1: 0.90})
-    readonly property var s: theme.s
     height: 120
 
     Rectangle { anchors.fill: parent; color: bar.s.bar }

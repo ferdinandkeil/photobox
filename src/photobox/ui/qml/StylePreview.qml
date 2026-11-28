@@ -5,7 +5,7 @@ import QtQuick.Window 2.15
 
 Window {
     id: win
-    width: 330; height: 760
+    width: 330; height: 860
     x: 1300; y: 0
     visible: true
     color: "#202020"
@@ -23,6 +23,7 @@ Window {
             else if (e.key === Qt.Key_Down) bridge.style = win.step(bridge.styles, bridge.style, 1)
             else if (e.key === Qt.Key_Left) bridge.screen = win.step(bridge.screens, bridge.screen, -1)
             else if (e.key === Qt.Key_Right) bridge.screen = win.step(bridge.screens, bridge.screen, 1)
+            else if (e.key === Qt.Key_D) bridge.darkReady = !bridge.darkReady
         }
     }
 
@@ -38,6 +39,13 @@ Window {
                 Text { anchors.centerIn: parent; text: modelData; color: "white"; font.pixelSize: 17 }
                 MouseArea { anchors.fill: parent; onClicked: bridge.style = modelData }
             }
+        }
+        Rectangle {
+            width: parent.width; height: 34; radius: 6
+            color: bridge.darkReady ? "#555" : "#3a3a3a"
+            Text { anchors.centerIn: parent; color: "white"; font.pixelSize: 17
+                   text: "Bereit dunkel: " + (bridge.darkReady ? "an" : "aus") + "  (D)" }
+            MouseArea { anchors.fill: parent; onClicked: bridge.darkReady = !bridge.darkReady }
         }
         Item { width: 1; height: 10 }
         Text { text: "Bildschirm  (← →)"; color: "#aaa"; font.pixelSize: 16 }
