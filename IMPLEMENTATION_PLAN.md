@@ -70,8 +70,7 @@ wird erkannt, eine abgezogene und wieder angesteckte Kamera wird wieder gefunden
   `storage.full`, `storage.missing`, `storage.readonly`
 - Stick-Erkennung, Protokolle zusätzlich auf dem Stick
 - Taster mit Entprellung, Beleuchtung je nach Zustand, Blitz (voll bei Aufnahme, gedimmt sonst)
-- Vorläufige Knopfbelegung: rot = Auslöser/bestätigen, übrige wie in der alten Box. Die endgültige
-  Belegung folgt in Phase 6
+- Knopfbelegung wie in Phase 1 festgelegt (rot = Auslöser, 2 = Drucken, 3 = Abbrechen, 4 = Weiter)
 
 **Abnahme am Gerät:** 20 Durchgänge mit Tastern, alle Bilder korrekt nummeriert auf dem Stick,
 Stick voll und Stick fehlt werden angezeigt, die Box startet ohne Inhalt auf dem Stick normal.
@@ -116,7 +115,6 @@ Die Box kann jetzt alles, was die alte konnte.
 
 **Ziel:** Die endgültige, narrensichere Bedienung.
 
-- **Zuerst:** Belegung der Knöpfe 2 bis 4 festlegen
 - Startseite mit kurzer Anleitung und einem Knopf, Countdown, Ergebnis- und Druckansicht
 - Einheitliche Gestaltung, große Schrift, Hinweise, welche Knöpfe gerade leuchten und was sie tun
 - Rückkehr in den Bereitschaftszustand nach Untätigkeit

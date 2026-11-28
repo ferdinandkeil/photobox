@@ -103,7 +103,7 @@ aber nie stillschweigend verschluckt.
 | Aufnahme | Live-Bild prüfen, scharfstellen, auslösen, Bild speichern (4-mal) |
 | Ergebnis | Collage anzeigen, Auswahl: drucken oder neu |
 | Drucken | Auftrag senden, Status beobachten, Fortschritt anzeigen |
-| Fehler | Anleitung aus dem Fehlerkatalog, Knöpfe für „erledigt / erneut versuchen“ und ggf. „abbrechen“ |
+| Fehler | Anleitung aus dem Fehlerkatalog, Knöpfe „Erledigt“ und ggf. „Abbrechen“. Nach „Erledigt“ werden die Geräte geprüft, dann geht es **dort weiter, wo der Fehler auftrat** (nächstes Foto, Collage, Ergebnis oder Druck). „Abbrechen“ verwirft den Durchgang |
 
 Die Zeiten (Countdown, Anzeigedauer, Rückkehr nach Untätigkeit) stammen aus der Konfiguration
 und laufen über monotone Zeitgeber, nie über die Uhrzeit.
@@ -190,13 +190,16 @@ Sicherheitsrand von mindestens 6 mm ein (gemessener Beschnitt: 3 bis 6 mm, ungle
 
 | Element | GPIO | Rolle im neuen Ablauf |
 | --- | --- | --- |
-| Button 1 (rot) | 26, Licht 19 | Auslöser / bestätigen |
-| Button 2 | 5, Licht 11 | offen (alt: neu starten) |
-| Button 3 | 10, Licht 22 | offen (alt: ungenutzt) |
-| Button 4 | 17, Licht 4 | offen (alt: drucken) |
+| Button 1 (rot, ganz rechts) | 26, Licht 19 | **nur Auslöser** (Durchgang starten) |
+| Button 2 | 5, Licht 11 | Drucken |
+| Button 3 | 10, Licht 22 | Abbrechen |
+| Button 4 (ganz links) | 17, Licht 4 | Weiter: „Fertig“ (Ergebnis), „Erledigt“ (Fehler behoben) |
 | LED-Blitz | 18 (PWM) | Blitz bzw. gedimmtes Licht |
 
-- Die Beleuchtung zeigt, welche Knöpfe im aktuellen Zustand eine Funktion haben.
+- Der Ablauf legt je Zustand fest, welche Knöpfe eine Funktion haben und wie sie beschriftet sind.
+  Die Beschriftungen erscheinen in einer Leiste am unteren Bildschirmrand direkt über den Knöpfen
+  (die Knöpfe sitzen unter dem Monitor). **Genau die beschrifteten Knöpfe leuchten**, Licht und
+  Beschriftung können also nicht auseinanderlaufen.
 - Der Blitz-Pin wird **schon beim Booten** auf „low“ gelegt (`gpio=18=op,dl` in `config.txt`),
   nicht erst durch die Software. Ein schwebender Pin hatte den Blitz im Test eingeschaltet.
 - Entprellung in der Software (die Platine hat zusätzlich RC-Glieder).
@@ -296,7 +299,6 @@ photobox/
 | Punkt | Klärung in |
 | --- | --- |
 | Zuverlässiges Neu-Fokussieren der 1000D (Bedingungen, Wartezeit, Umschaltschritte); Rückfallebene fester Fokus | Kamera-Phase, zu Beginn |
-| Belegung der Knöpfe 2 bis 4 im neuen Ablauf | vor der Oberflächen-Phase, mit dir |
 | Verhalten des Druckers bei jeder Fehlerart (druckt er nach der Behebung selbst weiter?), nicht getestete Codes | Drucker-Phase |
 | Genauer Sicherheitsrand und Collage-Layout | Drucker-Phase |
 | Gleichzeitiger Zugriff auf das USB-Gerät durch `status` und einen laufenden Druck | Drucker-Phase |

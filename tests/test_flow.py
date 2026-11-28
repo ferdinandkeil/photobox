@@ -4,8 +4,8 @@ from photobox.core.config import Config, FlowConfig
 from photobox.core.errors import CATALOG, UNKNOWN_ID, lookup
 from photobox.core.events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone,
                                   DeviceFailed, DeviceReady, PrintDone, TimerExpired)
-from photobox.core.flow import (BTN_CANCEL, BTN_PRINT, BTN_TRIGGER, TIMER_RESULT, TIMER_TICK,
-                                Flow, State)
+from photobox.core.flow import (BTN_CANCEL, BTN_CONTINUE, BTN_PRINT, BTN_TRIGGER, TIMER_RESULT,
+                                TIMER_TICK, Flow, State)
 
 from .fakes import (FakeAssembler, FakeCamera, FakePanel, FakePrinter, FakeScheduler,
                     FakeStorage)
@@ -69,6 +69,7 @@ def test_ready_after_all_devices(rig):
     rig.send(DeviceReady("storage"))
     assert rig.state == State.READY
     assert rig.panel.lights == {BTN_TRIGGER}
+    assert rig.flow.snapshot.label(BTN_TRIGGER) == "Start"
 
 
 def test_full_session_and_print(rig):
@@ -77,7 +78,9 @@ def test_full_session_and_print(rig):
     assert rig.state == State.RESULT
     assert rig.flow.snapshot.collage == b"collage"
     assert rig.assembler.calls == [[b"img0", b"img1", b"img2", b"img3"]]
-    assert rig.panel.lights == {BTN_CANCEL, BTN_PRINT}
+    assert rig.panel.lights == {BTN_CONTINUE, BTN_PRINT}
+    assert rig.flow.snapshot.label(BTN_PRINT) == "Drucken"
+    assert rig.flow.snapshot.label(BTN_TRIGGER) == ""
     assert TIMER_RESULT in rig.scheduler.running
     rig.send(ButtonPressed(BTN_PRINT))
     assert rig.state == State.PRINTING
@@ -130,8 +133,11 @@ def test_device_failure_while_checking_shows_error(rig):
     rig.send(DeviceFailed("storage", "storage.missing", "no stick"))
     assert rig.state == State.ERROR
     assert rig.flow.snapshot.error.id == "storage.missing"
-    assert rig.panel.lights == {BTN_TRIGGER}
-    rig.send(ButtonPressed(BTN_TRIGGER))
+    assert rig.panel.lights == {BTN_CONTINUE}
+    assert rig.flow.snapshot.label(BTN_CONTINUE) == "Erledigt"
+    rig.send(ButtonPressed(BTN_TRIGGER))  # red is only the trigger
+    assert rig.state == State.ERROR
+    rig.send(ButtonPressed(BTN_CONTINUE))
     assert rig.state == State.CHECKING
 
 
@@ -148,8 +154,8 @@ def test_printer_error_then_retry_prints_same_collage(rig):
     rig.run_session()
     rig.send(ButtonPressed(BTN_PRINT), DeviceFailed("printer", "printer.no_paper", "code 02"))
     assert rig.state == State.ERROR
-    assert rig.panel.lights == {BTN_TRIGGER, BTN_CANCEL}
-    rig.send(ButtonPressed(BTN_TRIGGER))
+    assert rig.panel.lights == {BTN_CONTINUE, BTN_CANCEL}
+    rig.send(ButtonPressed(BTN_CONTINUE))
     assert rig.state == State.CHECKING
     rig.all_ready()
     assert rig.state == State.PRINTING
@@ -222,3 +228,72 @@ def test_catalog_entries_are_complete():
     for info in CATALOG.values():
         assert info.title and info.text and info.actions
     assert lookup("does.not.exist").id == UNKNOWN_ID
+
+
+def test_done_button_on_result_returns_to_ready(rig):
+    rig.all_ready()
+    rig.run_session()
+    rig.send(ButtonPressed(BTN_CONTINUE))
+    assert rig.state == State.READY
+
+
+def test_camera_error_mid_session_resumes_with_next_photo(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(2):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, f"img{i}".encode()))
+    rig.tick_until_capture()
+    rig.send(DeviceFailed("camera", "camera.hung"))
+    assert rig.state == State.ERROR
+    rig.send(ButtonPressed(BTN_CONTINUE))
+    rig.all_ready()
+    assert rig.state == State.COUNTDOWN
+    assert rig.flow.snapshot.shot == 2
+    assert rig.flow.snapshot.countdown == 1  # countdown_next
+    rig.tick_until_capture()
+    assert ("capture", 2) in rig.camera.calls
+    rig.send(CaptureDone(2, b"img2"))
+    rig.tick_until_capture()
+    rig.send(CaptureDone(3, b"img3"))
+    assert rig.assembler.calls == [[b"img0", b"img1", b"img2", b"img3"]]
+
+
+def test_failed_recheck_keeps_resume_point(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    rig.tick_until_capture()
+    rig.send(CaptureDone(0, b"img0"))
+    rig.send(DeviceFailed("camera", "camera.hung"))
+    rig.send(ButtonPressed(BTN_CONTINUE), DeviceFailed("camera", "camera.hung"))
+    assert rig.state == State.ERROR
+    rig.send(ButtonPressed(BTN_CONTINUE))
+    rig.all_ready()
+    assert rig.state == State.COUNTDOWN
+    assert rig.flow.snapshot.shot == 1
+
+
+def test_cancel_after_camera_error_discards_session(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    rig.tick_until_capture()
+    rig.send(CaptureDone(0, b"img0"))
+    rig.send(DeviceFailed("camera", "camera.capture_failed"))
+    rig.send(ButtonPressed(BTN_CANCEL))
+    rig.all_ready()
+    assert rig.state == State.READY
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    assert rig.flow.snapshot.shot == 0
+
+
+def test_assembly_failure_resumes_assembly(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(4):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, b"x"))
+    rig.send(AssemblyFailed("boom"))
+    rig.send(ButtonPressed(BTN_CONTINUE))
+    rig.all_ready()
+    assert rig.state == State.ASSEMBLING
+    assert len(rig.assembler.calls) == 2

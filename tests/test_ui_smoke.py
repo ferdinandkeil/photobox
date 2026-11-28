@@ -75,13 +75,14 @@ def test_full_session_with_printer_error(qapp, tmp_path):
 
         # Printer runs out of paper: error, fix, retry prints the same collage
         sim.faults.set("printer.no_paper", True)
-        sim.bridge.pressButton(4)
+        assert sim.bridge.labels[1] == "Drucken"
+        sim.bridge.pressButton(2)
         wait_for(sim, lambda: state(sim) == "error")
         assert sim.bridge.errorTitle == "Kein Papier"
         shot(sim, out, "4-error")
 
         sim.faults.set("printer.no_paper", False)
-        sim.bridge.pressButton(1)
+        sim.bridge.pressButton(4)
         wait_for(sim, lambda: state(sim) == "ready")
         prints = list((tmp_path / "data" / "printer").glob("print-*.jpg"))
         assert len(prints) == 1

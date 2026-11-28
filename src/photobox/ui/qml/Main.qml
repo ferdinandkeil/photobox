@@ -30,7 +30,7 @@ Window {
         }
 
         Loader {
-            anchors.fill: parent
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttonBar.top }
             sourceComponent: {
                 switch (bridge.state) {
                 case "checking": return checkingView
@@ -44,6 +44,11 @@ Window {
                 }
                 return checkingView
             }
+        }
+
+        ButtonBar {
+            id: buttonBar
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         }
     }
 
@@ -95,15 +100,10 @@ Window {
         id: resultView
         Item {
             Image {
-                anchors { fill: parent; margins: 40; bottomMargin: 140 }
+                anchors { fill: parent; margins: 30 }
                 source: bridge.collageUrl
                 cache: false
                 fillMode: Image.PreserveAspectFit
-            }
-            Text {
-                anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 40 }
-                text: "Knopf 4: drucken · Knopf 2: fertig"
-                color: "white"; font.pixelSize: 36
             }
         }
     }
@@ -119,8 +119,6 @@ Window {
             title: bridge.errorTitle
             text: bridge.errorText
                   + (bridge.errorGuide ? "\n\n[Anleitung: " + bridge.errorGuide + "]" : "")
-                  + "\n\nRoter Knopf: erledigt"
-                  + (bridge.errorCanCancel ? " · Knopf 2: abbrechen" : "")
             accent: "#ff5050"
         }
     }

@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from enum import Enum
 
 from .config import Config
@@ -23,15 +23,42 @@ from .ports import Assembler, Camera, Panel, Printer, Scheduler, Storage
 
 log = logging.getLogger(__name__)
 
-# Buttons (1 = red trigger). Provisional assignment until phase 6.
+# Buttons from right to left as on the box. The red button is only the trigger.
 BTN_TRIGGER = 1
-BTN_CANCEL = 2
-BTN_PRINT = 4
+BTN_PRINT = 2
+BTN_CANCEL = 3
+BTN_CONTINUE = 4
+
+# Button labels shown on screen above the buttons (German: read by guests)
+LABEL_START = "Start"
+LABEL_PRINT = "Drucken"
+LABEL_CANCEL = "Abbrechen"
+LABEL_DONE = "Fertig"
+LABEL_FIXED = "Erledigt"
 
 TIMER_TICK = "countdown"
 TIMER_RESULT = "result"
 
 DEVICES = ("camera", "printer", "storage")
+
+
+class Resume(Enum):
+    """Where to continue after an error has been fixed."""
+
+    NONE = "none"  # back to ready
+    SESSION = "session"  # next photo of the running session
+    ASSEMBLY = "assembly"
+    RESULT = "result"
+    PRINT = "print"
+
+
+_RESUME_FROM = {
+    "countdown": Resume.SESSION,
+    "capturing": Resume.SESSION,
+    "assembling": Resume.ASSEMBLY,
+    "result": Resume.RESULT,
+    "printing": Resume.PRINT,
+}
 
 
 class State(Enum):
@@ -55,7 +82,15 @@ class Snapshot:
     shots: int = 4
     collage: bytes | None = None
     error: ErrorInfo | None = None
-    lights: frozenset[int] = field(default_factory=frozenset)
+    labels: tuple[tuple[int, str], ...] = ()  # (button, label) for buttons with a function
+
+    @property
+    def lights(self) -> frozenset[int]:
+        """Exactly the labelled buttons are lit, so light and label always agree."""
+        return frozenset(button for button, _ in self.labels)
+
+    def label(self, button: int) -> str:
+        return dict(self.labels).get(button, "")
 
 
 class Flow:
@@ -76,7 +111,7 @@ class Flow:
         self._pending: set[str] = set()
         self._images: list[bytes] = []
         self._collage: bytes | None = None  # survives errors and re-checking
-        self._print_after_check = False  # resume printing after a fixed printer error
+        self._resume = Resume.NONE  # where to continue after the error is fixed
 
     # ---- public interface -----------------------------------------------------------------
 
@@ -132,10 +167,7 @@ class Flow:
         if isinstance(ev, DeviceReady) and ev.device in self._pending:
             self._pending.discard(ev.device)
             if not self._pending:
-                if self._print_after_check:
-                    self._enter_printing()
-                else:
-                    self._enter_ready()
+                self._continue_after_check()
             return True
         if isinstance(ev, DeviceFailed):
             self._enter_error(lookup(ev.error_id), ev.detail)
@@ -147,7 +179,6 @@ class Flow:
     def _on_ready(self, ev: Event) -> bool:
         if isinstance(ev, ButtonPressed):
             if ev.button == BTN_TRIGGER:
-                self._images = []
                 self._enter_countdown(self._cfg.countdown_first)
             return True  # other buttons have no function here
         return self._device_failure(ev)
@@ -197,7 +228,7 @@ class Flow:
             if ev.button == BTN_PRINT and self._cfg.printing_enabled:
                 self._scheduler.cancel(TIMER_RESULT)
                 self._enter_printing()
-            elif ev.button in (BTN_CANCEL, BTN_TRIGGER):
+            elif ev.button == BTN_CONTINUE:
                 self._scheduler.cancel(TIMER_RESULT)
                 self._collage = None
                 self._enter_ready()
@@ -210,13 +241,8 @@ class Flow:
 
     def _on_printing(self, ev: Event) -> bool:
         if isinstance(ev, PrintDone):
-            self._print_after_check = False
             self._collage = None
             self._enter_ready()
-            return True
-        if isinstance(ev, DeviceFailed) and ev.device == "printer":
-            self._print_after_check = True
-            self._enter_error(lookup(ev.error_id), ev.detail)
             return True
         if isinstance(ev, ButtonPressed):
             return True
@@ -225,10 +251,11 @@ class Flow:
     def _on_error(self, ev: Event) -> bool:
         if isinstance(ev, ButtonPressed):
             actions = self._snap.error.actions if self._snap.error else (Action.RETRY,)
-            if ev.button == BTN_TRIGGER and Action.RETRY in actions:
-                self._enter_checking()
+            if ev.button == BTN_CONTINUE and Action.RETRY in actions:
+                self._enter_checking()  # verify the fix, then continue (_continue_after_check)
             elif ev.button == BTN_CANCEL and Action.CANCEL in actions:
-                self._print_after_check = False
+                self._resume = Resume.NONE
+                self._images = []
                 self._collage = None
                 self._enter_checking()
             return True
@@ -248,53 +275,75 @@ class Flow:
 
     def _enter_checking(self) -> None:
         self._pending = set(DEVICES)
-        self._set(State.CHECKING, lights=frozenset())
+        self._set(State.CHECKING, labels=())
         self._panel.set_flash(0.0)
         self._storage.check()
         self._camera.check()
         self._printer.check()
 
     def _enter_ready(self) -> None:
-        self._set(State.READY, lights=frozenset({BTN_TRIGGER}))
+        self._resume = Resume.NONE
+        self._images = []
+        self._set(State.READY, labels=((BTN_TRIGGER, LABEL_START),))
 
     def _enter_countdown(self, seconds: int) -> None:
         self._set(State.COUNTDOWN, countdown=seconds, shot=len(self._images),
-                  lights=frozenset({BTN_CANCEL}))
+                  labels=((BTN_CANCEL, LABEL_CANCEL),))
         self._panel.set_flash(0.2)
         self._scheduler.start(TIMER_TICK, 1.0, repeat=True)
 
     def _enter_capturing(self) -> None:
-        self._set(State.CAPTURING, countdown=0, lights=frozenset())
+        self._set(State.CAPTURING, countdown=0, labels=())
         self._panel.set_flash(1.0)
         self._camera.capture(len(self._images))
 
     def _enter_assembling(self) -> None:
-        self._set(State.ASSEMBLING, shot=len(self._images), lights=frozenset())
+        self._set(State.ASSEMBLING, shot=len(self._images), labels=())
         self._assembler.assemble(list(self._images))
 
     def _enter_result(self, collage: bytes) -> None:
         self._collage = collage
-        lights = {BTN_CANCEL}
+        labels = [(BTN_CONTINUE, LABEL_DONE)]
         if self._cfg.printing_enabled:
-            lights.add(BTN_PRINT)
-        self._set(State.RESULT, collage=collage, lights=frozenset(lights))
+            labels.insert(0, (BTN_PRINT, LABEL_PRINT))
+        self._set(State.RESULT, collage=collage, labels=tuple(labels))
         self._scheduler.start(TIMER_RESULT, float(self._cfg.result_display))
 
     def _enter_printing(self) -> None:
-        self._set(State.PRINTING, collage=self._collage, lights=frozenset())
+        self._set(State.PRINTING, collage=self._collage, labels=())
         self._printer.print_image(self._collage)
 
     def _enter_error(self, info: ErrorInfo, detail: str = "") -> None:
         log.error("error %s%s", info.id, f": {detail}" if detail else "")
+        # Remember where to continue. A failed re-check keeps the original resume point.
+        if self._snap.state.value in _RESUME_FROM:
+            self._resume = _RESUME_FROM[self._snap.state.value]
         self._scheduler.cancel(TIMER_TICK)
         self._scheduler.cancel(TIMER_RESULT)
         self._panel.set_flash(0.0)
-        lights = set()
-        if Action.RETRY in info.actions:
-            lights.add(BTN_TRIGGER)
+        labels = []
         if Action.CANCEL in info.actions:
-            lights.add(BTN_CANCEL)
-        self._set(State.ERROR, error=info, lights=frozenset(lights))
+            labels.append((BTN_CANCEL, LABEL_CANCEL))
+        if Action.RETRY in info.actions:
+            labels.append((BTN_CONTINUE, LABEL_FIXED))
+        self._set(State.ERROR, error=info, labels=tuple(labels))
+
+    def _continue_after_check(self) -> None:
+        """All devices ok after an error: continue where the error occurred."""
+        resume, self._resume = self._resume, Resume.NONE
+        if resume == Resume.SESSION:
+            # photos taken so far are kept; continue with the next one
+            first = not self._images
+            self._enter_countdown(self._cfg.countdown_first if first else self._cfg.countdown_next)
+        elif resume == Resume.ASSEMBLY:
+            self._enter_assembling()
+        elif resume in (Resume.RESULT, Resume.PRINT) and self._collage is not None:
+            if resume == Resume.PRINT:
+                self._enter_printing()
+            else:
+                self._enter_result(self._collage)
+        else:
+            self._enter_ready()
 
     # ---- helpers --------------------------------------------------------------------------
 

@@ -97,7 +97,13 @@ class Bridge(QObject):
 
     @pyqtProperty("QVariantList", notify=changed)
     def lights(self) -> list:
+        """Lit state of buttons 1–4 (index 0 = button 1, the red one)."""
         return [b in self._snap.lights for b in (1, 2, 3, 4)]
+
+    @pyqtProperty("QVariantList", notify=changed)
+    def labels(self) -> list:
+        """On-screen labels of buttons 1–4 ("" = no function in this state)."""
+        return [self._snap.label(b) for b in (1, 2, 3, 4)]
 
     @pyqtProperty(float, notify=panelChanged)
     def flash(self) -> float:
