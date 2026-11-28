@@ -6,12 +6,13 @@ Guide {
     Step {
         id: insert
         title: "USB-Stick einstecken"
-        text: "In den mittleren USB-Block am Raspberry Pi stecken, neben dem Netzwerkanschluss."
+        text: "In den mittleren USB-Block am Raspberry Pi stecken, unter dem Netzwerkanschluss."
         duration: 4.5
         Sketch {
             aspect: 1.1
+            turn: -90
             Item {  // room above the board for the stick pulled out
-                anchors { fill: parent; topMargin: parent.height * 0.25 }
+                anchors { fill: parent; topMargin: parent.height * 0.4 }
                 UsbStick {
                     // slides in from above between 0.5 and 2 s
                     offset: {
@@ -22,7 +23,7 @@ Guide {
                 }
                 PiBoard {}
             }
-            BlockArrow { fromX: 0.65; fromY: 0.08; toX: 0.65; toY: 0.4; from: 300; to: 3000 }
+            BlockArrow { fromX: 0.485; fromY: 0.02; toX: 0.485; toY: 0.21; from: 300; to: 3000 }
         }
     }
 }

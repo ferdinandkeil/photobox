@@ -10,8 +10,9 @@ Guide {
         duration: 4
         Sketch {
             aspect: 1.1
+            turn: -90
             Item {  // room above the board for the stick pulled out
-                anchors { fill: parent; topMargin: parent.height * 0.25 }
+                anchors { fill: parent; topMargin: parent.height * 0.4 }
                 UsbStick {
                     offset: {
                         var p = Math.max(0, Math.min(1, (remove.time - 500) / 1500))
@@ -20,7 +21,7 @@ Guide {
                 }
                 PiBoard {}
             }
-            BlockArrow { fromX: 0.65; fromY: 0.4; toX: 0.65; toY: 0.08; from: 300; to: 3000 }
+            BlockArrow { fromX: 0.485; fromY: 0.21; toX: 0.485; toY: 0.02; from: 300; to: 3000 }
         }
     }
     Step {
@@ -29,18 +30,20 @@ Guide {
         duration: 5
         Sketch {
             aspect: 1.1
+            turn: -90
             UsbStick { centerX: 0.5; tipY: 0.75 }
         }
     }
     Step {
         id: insert
         title: "USB-Stick wieder einstecken"
-        text: "In denselben Anschluss stecken, im mittleren USB-Block neben dem Netzwerkanschluss."
+        text: "In denselben Anschluss stecken, im mittleren USB-Block unter dem Netzwerkanschluss."
         duration: 4.5
         Sketch {
             aspect: 1.1
+            turn: -90
             Item {  // room above the board for the stick pulled out
-                anchors { fill: parent; topMargin: parent.height * 0.25 }
+                anchors { fill: parent; topMargin: parent.height * 0.4 }
                 UsbStick {
                     offset: {
                         var p = Math.max(0, Math.min(1, (insert.time - 500) / 1500))
@@ -50,7 +53,7 @@ Guide {
                 }
                 PiBoard {}
             }
-            BlockArrow { fromX: 0.65; fromY: 0.08; toX: 0.65; toY: 0.4; from: 300; to: 3000 }
+            BlockArrow { fromX: 0.485; fromY: 0.02; toX: 0.485; toY: 0.21; from: 300; to: 3000 }
         }
     }
 }

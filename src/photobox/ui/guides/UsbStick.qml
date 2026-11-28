@@ -39,9 +39,9 @@ Canvas {
         // label along the stick
         ctx.save()
         ctx.translate(x + w / 2, by + bodyH / 2)
-        ctx.rotate(-Math.PI / 2)
+        ctx.rotate(Math.PI / 2)  // reads upright when the sketch is turned left
         ctx.fillStyle = s.dark
-        ctx.font = "bold " + Math.round(0.28 * w) + "px sans-serif"
+        ctx.font = "bold " + Math.round(Math.min(0.28 * w, 0.17 * bodyH)) + "px sans-serif"
         ctx.textAlign = "center"; ctx.textBaseline = "middle"
         ctx.fillText(label, 0, 0)
         ctx.restore()
