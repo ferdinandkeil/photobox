@@ -1,12 +1,13 @@
 // Guide: USB stick missing. Own drawing after a photo of the box: the stick goes into the
-// upper USB block on the left side of the Raspberry Pi.
+// upper USB block on the left side of the Raspberry Pi (below the network jack, which is
+// normally unused).
 import QtQuick 2.15
 
 Guide {
     Step {
         id: insert
         title: "USB-Stick einstecken"
-        text: "In den oberen USB-Anschluss links am Raspberry Pi stecken, direkt unter dem Netzwerkkabel."
+        text: "In den oberen USB-Anschluss links am Raspberry Pi stecken, direkt unter dem Netzwerkanschluss."
         duration: 4.5
         Sketch {
             UsbStick {

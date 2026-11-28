@@ -30,7 +30,7 @@ Guide {
     Step {
         id: insert
         title: "USB-Stick wieder einstecken"
-        text: "In denselben Anschluss stecken, direkt unter dem Netzwerkkabel."
+        text: "In denselben Anschluss stecken, direkt unter dem Netzwerkanschluss."
         duration: 4.5
         Sketch {
             UsbStick {

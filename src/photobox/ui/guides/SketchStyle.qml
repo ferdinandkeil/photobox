@@ -8,5 +8,4 @@ QtObject {
     readonly property color arrow: "#0078c2"
     readonly property color metal: "#d2d3d4"
     readonly property color white: "#ffffff"
-    readonly property color cable: "#e06060"  // network cable, red as in the box
 }

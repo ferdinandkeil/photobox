@@ -51,13 +51,7 @@ Canvas {
         }
         // processor
         box(ctx, 0.66, 0.42, 0.13, 0.17, s.white, s.line)
-        // network jack with its red cable, and the two USB blocks, over the left edge
-        ctx.beginPath()
-        ctx.moveTo(0.3 * W, 0.25 * H); ctx.bezierCurveTo(0.15 * W, 0.25 * H, 0.1 * W, 0.12 * H, 0, 0.1 * H)
-        ctx.lineWidth = 0.03 * W; ctx.strokeStyle = s.line; ctx.stroke()
-        ctx.lineWidth = 0.022 * W; ctx.strokeStyle = s.cable; ctx.stroke()
-        ctx.lineWidth = Math.max(1.5, W * 0.004)
-        box(ctx, 0.27, 0.17, 0.09, 0.16, s.cable, s.line)
+        // network jack and the two USB blocks, sticking out over the left edge
         box(ctx, 0.35, 0.14, 0.2, 0.22, s.metal, s.line)
         var blocks = [[0.4, 1], [0.66, 2]]
         for (var b = 0; b < blocks.length; ++b) {
