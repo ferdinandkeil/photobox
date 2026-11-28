@@ -36,6 +36,7 @@ auf dem PC simulierte. Fehler sind normale Zustände des Ablaufs, jeder mit Anle
 | GPIO | gpiozero mit lgpio | getestet, flackerfreies PWM für den Blitz |
 | Bildverarbeitung | Pillow | Collage, Bildprüfung |
 | Konfiguration | TOML (`tomllib` aus der Standardbibliothek) | nur lesen, keine Zusatzpakete |
+| Anleitungs-Abbildungen | PyMuPDF (python3-fitz) | Vektorpfade des Handbuchs gezielt auswählen: Klappe, Kassette und Pfeile als eigene Ebenen |
 
 ## 2. Schichten
 
@@ -98,6 +99,7 @@ aber nie stillschweigend verschluckt.
 | Zustand | Inhalt |
 | --- | --- |
 | Prüfen | Einschalt-Checkliste: Kamera erkannt und bereit, Drucker erkannt (Warteschlange auf dessen Adresse gesetzt), Stick vorhanden und beschreibbar, Objektiv frei (Live-Bild hell und kontrastreich). Jeder Mangel führt in den passenden Fehlerzustand |
+| Start | nach dem Einschalten: Einschalt-Checkliste (Drucker einschalten, Papierkassette einsetzen, Objektivdeckel abnehmen) in Schleife; Knopf 4 „Los“ startet die Geräteprüfung |
 | Bereit | kurze Anleitung, ein Knopf zum Starten |
 | Countdown | Live-Bild gespiegelt, Countdown, Beleuchtung des Auslösers |
 | Aufnahme | Live-Bild prüfen, scharfstellen, auslösen, Bild speichern (4-mal) |

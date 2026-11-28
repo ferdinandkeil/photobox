@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import threading
 
-from PyQt5.QtCore import QObject, QSize, Qt, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt5.QtCore import QObject, QSize, Qt, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt5.QtGui import QImage
 from PyQt5.QtQuick import QQuickImageProvider
 
@@ -17,6 +17,7 @@ from photobox.core.errors import Action
 from photobox.core.events import ButtonPressed
 from photobox.core.flow import Flow, Snapshot
 from photobox.core.ports import PreviewSource
+from photobox.ui.guide_files import guide_path
 
 
 class JpegProvider(QQuickImageProvider):
@@ -90,6 +91,17 @@ class Bridge(QObject):
     @pyqtProperty(str, notify=changed)
     def errorGuide(self) -> str:
         return self._snap.error.guide if self._snap.error else ""
+
+    @pyqtProperty(str, notify=changed)
+    def errorGuideUrl(self) -> str:
+        """URL of the guide's QML file, "" if the error has no guide."""
+        return self.guideUrl(self.errorGuide)
+
+    @pyqtSlot(str, result=str)
+    def guideUrl(self, name: str) -> str:  # noqa: N802 (Qt naming)
+        """URL of a guide's QML file, "" if there is no such guide."""
+        path = guide_path(name)
+        return QUrl.fromLocalFile(str(path)).toString() if path else ""
 
     @pyqtProperty(str, notify=changed)
     def checkText(self) -> str:

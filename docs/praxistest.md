@@ -364,6 +364,40 @@ Befunde und Korrekturen während der Phase:
 - Tintenwechsel geht bei eingeschaltetem Drucker (Handbuch, am Gerät bestätigt).
 - Nicht am Gerät getestet: „Papier und Tinte passen nicht“ (kein anderes Format vorhanden).
 
+### Abnahme Phase 5: Anleitungen (28.11.2026)
+
+Alle Anleitungen auf dem PC mit `photobox-guide-preview` gemeinsam entwickelt und auf dem Pi im
+Vollbild abgenommen (Monitor 1280 × 1024).
+
+| Anleitung | Quelle | CPU Ø / max auf dem Pi 3 |
+| --- | --- | --- |
+| Photobox vorbereiten (Startzustand, Knopf „Los“) | SELPHY S. 16–20, EOS S. 33 | 10–36 % |
+| Tintenkassette einsetzen (inkl. Verriegelung lösen) | SELPHY S. 16, 24 | 20 % / 145 % (Laden) |
+| Kein Papier | SELPHY S. 17, 18, 24 | 17 % / 127 % (Laden) |
+| Papierkassette fehlt | SELPHY S. 18 | 12 % / 36 % |
+| Drucker nicht gefunden | SELPHY S. 20 | 5 % / 20 % |
+| Papier und Tinte passen nicht | SELPHY S. 16–17 | 9 % / 27 % |
+| Druckerfehler (allgemein) | SELPHY S. 16–20 | 13 % / 54 % |
+| Kamera einschalten | EOS S. 27 | 13 % / 18 % |
+| Kamera aus- und einschalten | EOS S. 27, 134 | 14 % / 27 % |
+| Objektivdeckel abnehmen | EOS S. 33 | 7 % / 20 % |
+| USB-Stick fehlt / voll | eigene Zeichnung nach Fotos der Box | 12–21 % / 36 % |
+
+Ohne Anleitung (kein Bild im Handbuch): Papierstau, Foto fehlgeschlagen.
+
+Befunde und Entscheidungen während der Phase:
+
+- Reines Überblenden ganzer Handbuch-Bilder wirkte deutlich schlechter als das ursprüngliche
+  HTML-Artefakt. Lösung: Die Abbildungen werden mit PyMuPDF aus den Vektorpfaden in Ebenen
+  zerlegt (Klappe dreht um ihr Scharnier, Kassetten gleiten, Pfeile blenden ein und aus).
+  Verdeckung ergibt sich aus der Malreihenfolge des Handbuchs; Beschneidungspfade (Lupe) werden
+  beachtet.
+- Bildunterschrift mit fester Höhe, sonst springt die Abbildung beim Schrittwechsel.
+- Netzteil, Netzkabel und USB-Kabel sind in der Box fest verlegt: keine Schritte dafür, nur
+  Adapterkabel am Drucker und Einschalten.
+- Offscreen-Testbilder auf dem PC zeigen bei Canvas-Zeichnungen gelegentlich Bildmüll; auf
+  echten Bildschirmen (PC und Pi) nicht.
+
 ### Live-Bild in der Oberfläche
 
 Kamera-Vorschau in einer QML-Oberfläche (Qt 5) im Vollbild, horizontal gespiegelt, darüber ein

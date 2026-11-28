@@ -33,6 +33,7 @@ Window {
             anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttonBar.top }
             sourceComponent: {
                 switch (bridge.state) {
+                case "startup": return startupView
                 case "checking": return checkingView
                 case "ready": return readyView
                 case "countdown": return countdownView
@@ -56,6 +57,24 @@ Window {
     }
 
     // ---- views ---------------------------------------------------------------------------
+
+    Component {
+        id: startupView
+        Item {
+            Text {
+                id: startupTitle
+                anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 30 }
+                horizontalAlignment: Text.AlignHCenter
+                text: "Photobox vorbereiten"
+                color: "white"; font.pixelSize: 56; font.bold: true
+            }
+            Loader {
+                source: bridge.guideUrl("startup")
+                anchors { top: startupTitle.bottom; bottom: parent.bottom; left: parent.left
+                          right: parent.right; margins: 30 }
+            }
+        }
+    }
 
     Component {
         id: checkingView
@@ -156,11 +175,28 @@ Window {
                 }
             }
             Message {
+                visible: !bridge.errorGuideUrl
                 anchors.fill: parent
                 title: bridge.errorTitle
                 text: bridge.errorText
-                      + (bridge.errorGuide ? "\n\n[Anleitung: " + bridge.errorGuide + "]" : "")
                 accent: "#ff5050"
+            }
+            // With a guide: title on top, the animated guide below
+            Text {
+                id: guideTitle
+                visible: !!bridge.errorGuideUrl
+                anchors { top: parent.top; left: parent.left; right: parent.right
+                          topMargin: bridge.notFixed ? 120 : 30 }
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: bridge.errorTitle
+                color: "#ff5050"; font.pixelSize: 56; font.bold: true
+            }
+            Loader {
+                active: !!bridge.errorGuideUrl
+                source: bridge.errorGuideUrl
+                anchors { top: guideTitle.bottom; bottom: parent.bottom; left: parent.left
+                          right: parent.right; margins: 30 }
             }
         }
     }

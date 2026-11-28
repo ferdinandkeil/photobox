@@ -31,6 +31,12 @@ class Rig:
         for ev in events:
             self.flow.handle(ev)
 
+    def start(self):
+        """Switch on and press "Los" after the checklist."""
+        self.flow.start()
+        assert self.state == State.STARTUP
+        self.send(ButtonPressed(BTN_CONTINUE))
+
     def all_ready(self):
         self.send(*(DeviceReady(d) for d in ("storage", "camera", "printer")))
 
@@ -62,7 +68,7 @@ class Rig:
 @pytest.fixture
 def rig():
     r = Rig()
-    r.flow.start()
+    r.start()
     return r
 
 
@@ -131,7 +137,7 @@ def test_result_times_out_to_ready(rig):
 
 def test_printing_disabled_ignores_print_button():
     r = Rig(printing_enabled=False)
-    r.flow.start()
+    r.start()
     r.all_ready()
     r.run_session()
     assert BTN_PRINT not in r.panel.lights
@@ -235,7 +241,7 @@ def test_events_raised_during_processing_are_queued():
     r.storage.check = lambda: flow.handle(DeviceReady("storage"))
     r.camera.check = lambda: flow.handle(DeviceReady("camera"))
     r.printer.check = lambda: flow.handle(DeviceReady("printer"))
-    flow.start()
+    r.start()
     assert r.state == State.READY
 
 
@@ -424,3 +430,17 @@ def test_print_by_firmware_during_other_error_keeps_that_error(rig):
     rig.confirm_fix()
     assert rig.state == State.READY  # not printed again
     assert rig.printer.calls.count(("print", b"collage")) == 1
+
+
+def test_startup_shows_checklist_until_go():
+    r = Rig()
+    r.flow.start()
+    assert r.state == State.STARTUP
+    assert r.flow.snapshot.label(BTN_CONTINUE) == "Los"
+    assert r.panel.lights == {BTN_CONTINUE}
+    assert ("check",) not in r.camera.calls  # nothing is checked before "Los"
+    r.send(ButtonPressed(BTN_TRIGGER), ButtonPressed(BTN_PRINT))
+    assert r.state == State.STARTUP
+    r.send(ButtonPressed(BTN_CONTINUE))
+    assert r.state == State.CHECKING
+    assert ("check",) in r.camera.calls
