@@ -104,10 +104,20 @@ def test_timeout_during_capture_disconnects(h):
     assert h.wait_events(3)[2] == DeviceReady("camera")
 
 
-def test_lens_cap_detected_before_capture(h):
+def test_lens_cap_detected_on_check(h, monkeypatch):
+    monkeypatch.setattr("photobox.devices.real.camera.VIEW_CHECK_SECONDS", 0.1)
     h.b.preview_bright = False
     h.camera.check()
+    assert h.wait_events(1)[0].error_id == "camera.lens_cap"
+    h.b.preview_bright = True  # cap removed: the re-check passes
+    h.camera.check()
+    assert h.wait_events(2)[1] == DeviceReady("camera")
+
+
+def test_lens_cap_detected_before_capture(h):
+    h.camera.check()
     h.wait_events(1)
+    h.b.preview_bright = False
     time.sleep(0.05)
     h.camera.capture(0)
     assert h.wait_events(2)[1].error_id == "camera.lens_cap"

@@ -39,6 +39,8 @@ _NOT_FOUND = {GP_ERROR_IO_USB_FIND, GP_ERROR_MODEL_NOT_FOUND}
 _HUNG = {GP_ERROR_TIMEOUT, GP_ERROR_IO, GP_ERROR_IO_USB_CLAIM}
 
 PREVIEW_ERROR_LIMIT = 5  # consecutive failed preview frames before the camera counts as hung
+# After live view is switched on, the 1000D needs ~1.3 s before usable frames arrive
+VIEW_CHECK_SECONDS = 3.0
 
 
 @dataclass(frozen=True)
@@ -117,15 +119,28 @@ class GPhotoCamera(Camera, PreviewSource):
                 self._disconnect()
                 self._fail(exc, "connect")
                 return
-        else:
-            # Connected: a preview frame proves the camera still responds
-            try:
-                self._read_preview()
-            except self._gp.GPhoto2Error as exc:
-                self._disconnect()
-                self._fail(exc, "check")
-                return
+        # The camera must respond and its view must not be covered (lens cap)
+        try:
+            stats = self._check_view()
+        except self._gp.GPhoto2Error as exc:
+            self._disconnect()
+            self._fail(exc, "check")
+            return
+        if stats is not None and looks_covered(stats):
+            self._sink(DeviceFailed("camera", "camera.lens_cap",
+                                    f"check: mean {stats.mean:.1f}, contrast {stats.stddev:.1f}"))
+            return
         self._sink(DeviceReady("camera"))
+
+    def _check_view(self):
+        """Read preview frames until one looks uncovered or the time is up; stats of the last."""
+        deadline = time.monotonic() + VIEW_CHECK_SECONDS
+        stats = None
+        while True:
+            self._read_preview()
+            stats = analyse(self.latest_frame())
+            if not looks_covered(stats) or time.monotonic() >= deadline:
+                return stats
 
     def _connect(self) -> None:
         cam = self._gp.Camera()
