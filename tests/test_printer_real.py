@@ -87,10 +87,11 @@ class FakeCups:
 
 
 class Rig:
-    def __init__(self):
+    def __init__(self, watch_interval=60):
         self.cups, self.helper, self.events = FakeCups(), FakeHelper(), []
         self.printer = CupsPrinter(self.events.append, cups=self.cups, helper=self.helper,
-                                   poll=0, job_timeout=1, finish_timeout=1, retained_timeout=1)
+                                   poll=0, job_timeout=1, finish_timeout=1, retained_timeout=1,
+                                   watch_interval=watch_interval)
 
     def wait(self, n=1, timeout=3):
         end = time.monotonic() + timeout
@@ -255,3 +256,33 @@ def test_helper_reports_silent_printer():
     helper = Helper(lambda args: "state=unknown\ndetail=ERROR: Printer open failure\n")
     status = helper.status()
     assert status.present and not status.answered and status.detail.startswith("ERROR")
+
+
+def test_retained_job_printed_by_firmware_is_reported_without_command():
+    # Seen on the device: code 06, new ink cassette, the printer prints at once by itself
+    rig = Rig(watch_interval=0.01)
+    try:
+        rig.cups.printer_states = [{"printer-state": 5, "printer-state-message":
+                                    "Printer error: Ink Cassette Empty (06)"}]
+        rig.printer.print_image(collage())
+        assert rig.wait()[0].error_id == "printer.no_ink"
+        rig.helper.statuses = [Status("Feeding Paper", "Ink Cassette Empty"),
+                               Status("Feeding Paper"), Status("Printing Yellow"), Status("Idle")]
+        assert rig.wait(2)[1] == PrintDone()
+        assert len(rig.cups.printed) == 1
+        time.sleep(0.1)
+        assert len(rig.events) == 2  # reported once, watching ends
+    finally:
+        rig.printer.close()
+
+
+def test_no_watching_after_successful_print():
+    rig = Rig(watch_interval=0.01)
+    try:
+        rig.printer.print_image(collage())
+        rig.wait()
+        rig.helper.statuses = [Status("Printing Yellow")]
+        time.sleep(0.1)
+        assert rig.events == [PrintDone()]
+    finally:
+        rig.printer.close()

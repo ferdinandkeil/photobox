@@ -123,6 +123,12 @@ class Status:
     def idle(self) -> bool:
         return self.state.lower() == "idle"
 
+    @property
+    def printing(self) -> bool:
+        # "Printing Yellow", "Printing LAMINATE", …; "Feeding Paper" alone is no proof: the
+        # firmware shows it as well right before reporting the next error
+        return self.state.lower().startswith("printing")
+
 
 class Helper:
     """Root helper, called through sudo without password (sudoers rule)."""
@@ -161,7 +167,8 @@ class PrintFailed(Exception):
 class CupsPrinter(Printer):
     def __init__(self, sink: EventSink, cups=None, helper: Helper | None = None,
                  poll: float = 1.0, job_timeout: float = 180.0, finish_timeout: float = 150.0,
-                 retained_timeout: float = 150.0, spool_dir: Path | None = None):
+                 retained_timeout: float = 150.0, watch_interval: float = 3.0,
+                 spool_dir: Path | None = None):
         if cups is None:
             import cups  # python3-cups system package on the Pi; injected in tests
         self._cups = cups
@@ -171,6 +178,7 @@ class CupsPrinter(Printer):
         self._job_timeout = job_timeout
         self._finish_timeout = finish_timeout
         self._retained_timeout = retained_timeout
+        self._watch_interval = watch_interval
         self._spool = spool_dir or Path(tempfile.gettempdir())
         self._jobs: queue.Queue = queue.Queue()
         self._deferred: PrintFailed | None = None  # error of a print finishing in the background
@@ -195,7 +203,14 @@ class CupsPrinter(Printer):
     # ---- worker ---------------------------------------------------------------------------
 
     def _work(self) -> None:
-        while (job := self._jobs.get()) is not None:
+        while True:
+            try:
+                # After a failed job the printer is watched while no command is pending
+                job = self._jobs.get(timeout=self._watch_interval if self._aborted_job else None)
+            except queue.Empty:
+                job = self._watch_retained
+            if job is None:
+                return
             try:
                 job()
             except PrintFailed as exc:
@@ -209,6 +224,19 @@ class CupsPrinter(Printer):
         if self._deferred is not None:
             error, self._deferred = self._deferred, None
             raise error
+
+    def _watch_retained(self) -> None:
+        """Detect the firmware printing the data of the failed job by itself.
+
+        Seen with code 06: after the ink cassette is replaced the printer prints at once,
+        without any command. That print is the one the guest asked for.
+        """
+        status = self._helper.status()
+        if status.answered and not status.error and status.printing:
+            log.info("printer prints the retained job by itself (%s)", status.state)
+            self._aborted_job = False
+            self._sink(PrintDone())
+            self._finish_in_background("retained job", self._retained_timeout)
 
     def _do_check(self) -> None:
         self._report_deferred()
