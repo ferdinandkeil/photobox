@@ -53,14 +53,6 @@ Canvas {
         rect(ctx, 0.27, 0.24, 0.13, 0.17, s.metal, s.line)
         rect(ctx, 0.42, 0.24, 0.13, 0.17, highlight ? s.part : s.metal, highlight ? s.dark : s.line)
         rect(ctx, 0.58, 0.24, 0.15, 0.18, s.metal, s.line)
-        // two ports per USB block
-        var blocks = [0.27, 0.42]
-        for (var b = 0; b < blocks.length; ++b) {
-            var hl = highlight && b === 1
-            rect(ctx, blocks[b] + 0.015, 0.26, 0.04, 0.06, s.white, hl ? s.dark : s.line)
-            rect(ctx, blocks[b] + 0.075, 0.26, 0.04, 0.06, s.white, hl ? s.dark : s.line)
-        }
-
         // add-on board on top
         rect(ctx, 0.26, 0.43, 0.48, 0.5, s.white, s.line, 0.02)
         for (var k = 0; k < 20; ++k) {  // GPIO header along the left edge
