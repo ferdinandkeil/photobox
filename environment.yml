@@ -12,3 +12,5 @@ dependencies:
   - pillow>=11
   - pytest
   - pip
+  - pip:
+      - pymupdf  # guide illustrations (Pi: python3-fitz)

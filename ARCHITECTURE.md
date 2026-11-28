@@ -36,6 +36,7 @@ auf dem PC simulierte. Fehler sind normale Zustände des Ablaufs, jeder mit Anle
 | GPIO | gpiozero mit lgpio | getestet, flackerfreies PWM für den Blitz |
 | Bildverarbeitung | Pillow | Collage, Bildprüfung |
 | Konfiguration | TOML (`tomllib` aus der Standardbibliothek) | nur lesen, keine Zusatzpakete |
+| Anleitungs-Abbildungen | PyMuPDF (python3-fitz) | Vektorpfade des Handbuchs gezielt auswählen: Klappe, Kassette und Pfeile als eigene Ebenen |
 
 ## 2. Schichten
 
