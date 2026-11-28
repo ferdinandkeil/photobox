@@ -470,3 +470,15 @@ def test_progress_of_building_and_saving_is_one_bar(rig):
     assert rig.flow.snapshot.progress == 1
     rig.send(SaveDone(1))
     assert rig.state == State.RESULT and rig.flow.snapshot.progress == -1
+
+
+def test_collage_is_shown_while_saving(rig):
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(4):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, b"x"))
+    rig.send(AssemblyDone(b"collage"))
+    assert rig.state == State.SAVING
+    assert rig.flow.snapshot.collage == b"collage"
+    assert rig.panel.lights == set()  # "Drucken" and "Fertig" only after saving

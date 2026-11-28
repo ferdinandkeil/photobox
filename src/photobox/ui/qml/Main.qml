@@ -61,7 +61,7 @@ Window {
                 case "countdown": return countdownView
                 case "capturing": return capturingView
                 case "assembling": return assemblingView
-                case "saving": return assemblingView
+                case "saving": return savingView
                 case "result": return resultView
                 case "printing": return printingView
                 case "error": return errorView
@@ -253,8 +253,7 @@ Window {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: bridge.state === "saving" ? "Die Fotos werden gespeichert …"
-                                                    : "Die Fotos werden zusammengesetzt …"
+                    text: "Die Fotos werden zusammengesetzt …"
                     color: root.s.fgSoft
                     font.family: root.s.body; font.pixelSize: 40
                 }
@@ -288,6 +287,33 @@ Window {
             }
             CollageFrame {
                 anchors { top: resultTitle.bottom; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter
+                          topMargin: 16; bottomMargin: 16 }
+                width: height * 1.5
+            }
+        }
+    }
+
+    Component {
+        id: savingView
+        Item {
+            Column {
+                id: savingHead
+                anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 30 }
+                spacing: 14
+                ProgressBar {
+                    anchors.horizontalCenter: parent.horizontalCenter; tint: root.s.accent
+                    progress: bridge.progress; step: bridge.progressStep
+                    creep: 1000
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "Die Fotos werden gespeichert …"
+                    color: root.s.fgSoft
+                    font.family: root.s.body; font.pixelSize: 32
+                }
+            }
+            CollageFrame {
+                anchors { top: savingHead.bottom; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter
                           topMargin: 16; bottomMargin: 16 }
                 width: height * 1.5
             }

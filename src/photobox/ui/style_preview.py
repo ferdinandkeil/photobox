@@ -25,6 +25,7 @@ SCREENS: dict[str, tuple[str, dict[int, str], str]] = {
     "Bereit": ("ready", {BTN_TRIGGER: LABEL_START}, ""),
     "Countdown": ("countdown", {BTN_CANCEL: LABEL_CANCEL}, ""),
     "Zusammensetzen": ("assembling", {}, ""),
+    "Speichern": ("saving", {}, ""),
     "Ergebnis": ("result", {BTN_PRINT: LABEL_PRINT, BTN_CONTINUE: LABEL_DONE}, ""),
     "Drucken": ("printing", {}, ""),
     "Fehler": ("error", {BTN_CANCEL: LABEL_CANCEL, BTN_CONTINUE: LABEL_FIXED}, "printer.no_ink"),
@@ -92,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
             self._timer.start()
 
         def _steps(self):
-            return {"checking": 3, "assembling": 9}.get(self.state, 0)
+            return {"checking": 3, "assembling": 9, "saving": 9}.get(self.state, 0)
 
         def _next_step(self):
             if self._steps():

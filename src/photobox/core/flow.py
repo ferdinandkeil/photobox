@@ -412,7 +412,9 @@ class Flow:
         self._assembler.assemble(list(self._images))
 
     def _enter_saving(self) -> None:
-        self._set(State.SAVING, labels=(), progress=len(self._images) / self._task_steps(),
+        # the collage is shown already while saving (saving takes ~5 s on a slow stick)
+        self._set(State.SAVING, labels=(), collage=self._collage,
+                  progress=len(self._images) / self._task_steps(),
                   progress_step=1 / self._task_steps())
         self._storage.save(list(self._images), self._collage)
 
