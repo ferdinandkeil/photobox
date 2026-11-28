@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from photobox.core import dcf
-from photobox.core.events import DeviceFailed, DeviceReady, SaveDone
+from photobox.core.events import DeviceFailed, DeviceReady, Progress, SaveDone
 from photobox.core.ports import EventSink, Storage
 
 log = logging.getLogger(__name__)
@@ -116,7 +116,8 @@ class StickStorage(Storage):
         if root is None:
             return
         try:
-            paths = dcf.save_session(root, photos, collage)
+            paths = dcf.save_session(root, photos, collage,
+                                      progress=lambda done, total: self._sink(Progress(done, total)))
         except dcf.StorageFull as exc:
             self._sink(DeviceFailed("storage", "storage.full", str(exc)))
             return

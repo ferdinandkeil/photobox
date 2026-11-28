@@ -444,3 +444,29 @@ def test_startup_shows_checklist_until_go():
     r.send(ButtonPressed(BTN_CONTINUE))
     assert r.state == State.CHECKING
     assert ("check",) in r.camera.calls
+
+
+def test_progress_of_device_check(rig):
+    assert rig.flow.snapshot.progress == 0
+    rig.send(DeviceReady("camera"))
+    assert abs(rig.flow.snapshot.progress - 1 / 3) < 1e-9
+    rig.all_ready()
+    assert rig.state == State.READY and rig.flow.snapshot.progress == -1
+
+
+def test_progress_of_building_and_saving_is_one_bar(rig):
+    from photobox.core.events import Progress
+    rig.all_ready()
+    rig.send(ButtonPressed(BTN_TRIGGER))
+    for i in range(4):
+        rig.tick_until_capture()
+        rig.send(CaptureDone(i, b"x"))
+    assert rig.state == State.ASSEMBLING and rig.flow.snapshot.progress_step == 1 / 9
+    rig.send(Progress(4, 4))
+    assert rig.flow.snapshot.progress == 4 / 9
+    rig.send(AssemblyDone(b"collage"))
+    assert rig.state == State.SAVING and rig.flow.snapshot.progress == 4 / 9
+    rig.send(Progress(5, 5))
+    assert rig.flow.snapshot.progress == 1
+    rig.send(SaveDone(1))
+    assert rig.state == State.RESULT and rig.flow.snapshot.progress == -1

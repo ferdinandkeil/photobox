@@ -60,7 +60,8 @@ def test_storage_missing_and_config_dir(tmp_path):
 def test_storage_saves_dcf(tmp_path):
     storage, events, _ = make(SimStorage, tmp_path)
     storage.save([b"a", b"b", b"c", b"d"], b"collage")
-    assert events == [SaveDone(1)]
+    assert events[-1] == SaveDone(1)
+    assert [e.done for e in events[:-1]] == [1, 2, 3, 4, 5]  # one Progress per file
     assert (tmp_path / "DCIM" / "100PHOTO" / "PBOX0005.JPG").read_bytes() == b"collage"
 
 

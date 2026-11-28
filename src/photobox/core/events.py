@@ -55,3 +55,11 @@ class SaveDone(Event):
 @dataclass(frozen=True)
 class PrintDone(Event):
     pass
+
+
+@dataclass(frozen=True)
+class Progress(Event):
+    """A step of the running background task (building the collage, saving)."""
+
+    done: int
+    total: int

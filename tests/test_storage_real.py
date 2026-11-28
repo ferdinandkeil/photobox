@@ -96,8 +96,8 @@ def test_missing_stick(system):
 def test_save_writes_dcf(system, tmp_path):
     events = []
     storage = StickStorage(events.append, system)
-    run(lambda: storage.save([b"1", b"2", b"3", b"4"], b"c"), events)
-    assert events == [SaveDone(1)]
+    run(lambda: storage.save([b"1", b"2", b"3", b"4"], b"c"), events, n=6)
+    assert events[-1] == SaveDone(1) and len(events) == 6  # 5 × Progress, then SaveDone
     assert (tmp_path / "DCIM" / "100PHOTO" / "PBOX0005.JPG").read_bytes() == b"c"
     storage.close()
 

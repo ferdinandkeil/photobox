@@ -51,3 +51,10 @@ def test_full_when_too_little_space(tmp_path, monkeypatch):
     monkeypatch.setattr(dcf.shutil, "disk_usage", lambda _p: Usage)
     with pytest.raises(dcf.StorageFull):
         dcf.check_room(tmp_path)
+
+
+def test_save_reports_progress(tmp_path):
+    from photobox.core import dcf
+    steps = []
+    dcf.save_session(tmp_path, [b"1", b"2"], b"c", progress=lambda d, n: steps.append((d, n)))
+    assert steps == [(1, 3), (2, 3), (3, 3)]

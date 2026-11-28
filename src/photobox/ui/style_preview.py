@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
 
     from PyQt5 import sip
-    from PyQt5.QtCore import QObject, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+    from PyQt5.QtCore import QObject, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
     from PyQt5.QtGui import QGuiApplication
     from PyQt5.QtQml import QQmlApplicationEngine
     from PyQt5.QtQuick import QQuickWindow  # noqa: F401 (root objects as QQuickWindow)
@@ -83,6 +83,27 @@ def main(argv: list[str] | None = None) -> int:
             super().__init__(parent)
             self._style = args.style
             self._screen = "Bereit"
+            self._step = 0
+            # demonstrate the progress bars: one step every 0.9 s, then again from the start
+            self._timer = QTimer(self, interval=900)
+            self._timer.timeout.connect(self._next_step)
+            self._timer.start()
+
+        def _steps(self):
+            return {"checking": 3, "assembling": 9}.get(self.state, 0)
+
+        def _next_step(self):
+            if self._steps():
+                self._step = (self._step + 1) % (self._steps() + 2)
+                self.changed.emit()
+
+        @pyqtProperty(float, notify=changed)
+        def progress(self):
+            return min(self._step, self._steps()) / self._steps() if self._steps() else -1.0
+
+        @pyqtProperty(float, notify=changed)
+        def progressStep(self):  # noqa: N802 (Qt naming)
+            return 1 / self._steps() if self._steps() else 0.0
 
         @pyqtProperty("QStringList", constant=True)
         def styles(self):
@@ -108,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
         @screen.setter
         def screen(self, value):
             self._screen = value
+            self._step = 0
             self.changed.emit()
 
         def _error(self):
@@ -200,7 +222,6 @@ def main(argv: list[str] | None = None) -> int:
     window = engine.rootObjects()[0]
     window.setProperty("simulation", False)
     if args.screenshots:
-        from PyQt5.QtCore import QTimer
         args.screenshots.mkdir(parents=True, exist_ok=True)
         names = list(SCREENS)
 

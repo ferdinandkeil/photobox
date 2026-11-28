@@ -114,6 +114,15 @@ class Bridge(QObject):
         path = guide_path(name)
         return QUrl.fromLocalFile(str(path)).toString() if path else ""
 
+    @pyqtProperty(float, notify=changed)
+    def progress(self) -> float:
+        """Progress of the running task 0..1, -1 = not measurable."""
+        return self._snap.progress
+
+    @pyqtProperty(float, notify=changed)
+    def progressStep(self) -> float:  # noqa: N802 (Qt naming)
+        return self._snap.progress_step
+
     @pyqtProperty(str, notify=changed)
     def checkText(self) -> str:
         return self._snap.error.check_text if self._snap.error else ""

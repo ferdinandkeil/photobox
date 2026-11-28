@@ -8,7 +8,7 @@ import threading
 from PyQt5.QtCore import QObject, Qt, QTimer, pyqtSignal
 
 from photobox.core import collage
-from photobox.core.events import AssemblyDone, AssemblyFailed, Event, TimerExpired
+from photobox.core.events import AssemblyDone, AssemblyFailed, Event, Progress, TimerExpired
 from photobox.core.ports import Assembler, EventSink, Scheduler
 
 log = logging.getLogger(__name__)
@@ -70,7 +70,8 @@ class ThreadAssembler(Assembler):
     def assemble(self, images: list[bytes]) -> None:
         def work():
             try:
-                self._sink(AssemblyDone(collage.compose(images)))
+                self._sink(AssemblyDone(collage.compose(
+                    images, progress=lambda done, total: self._sink(Progress(done, total)))))
             except Exception as exc:  # report every failure as an event, never lose it
                 log.exception("collage failed")
                 self._sink(AssemblyFailed(str(exc)))

@@ -142,7 +142,12 @@ Window {
 
     Component {
         id: checkingView
-        Item { BusyBar { anchors.centerIn: parent; tint: "#1a73c8" } }
+        Item {
+            ProgressBar {
+                anchors.centerIn: parent; tint: "#1a73c8"
+                progress: bridge.progress; step: bridge.progressStep
+            }
+        }
     }
 
     Component {
@@ -240,7 +245,11 @@ Window {
             Column {
                 anchors.centerIn: parent
                 spacing: 40
-                BusyBar { anchors.horizontalCenter: parent.horizontalCenter; tint: root.s.accent }
+                ProgressBar {
+                    anchors.horizontalCenter: parent.horizontalCenter; tint: root.s.accent
+                    progress: bridge.progress; step: bridge.progressStep
+                    creep: 1000
+                }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: bridge.state === "saving" ? "Die Fotos werden gespeichert …"

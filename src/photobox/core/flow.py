@@ -18,7 +18,7 @@ from enum import Enum
 from .config import Config
 from .errors import UNKNOWN_ID, Action, ErrorInfo, lookup
 from .events import (AssemblyDone, AssemblyFailed, ButtonPressed, CaptureDone, DeviceFailed,
-                     DeviceReady, Event, PrintDone, SaveDone, TimerExpired)
+                     DeviceReady, Event, PrintDone, Progress, SaveDone, TimerExpired)
 from .ports import Assembler, Camera, Panel, Printer, Scheduler, Storage
 
 log = logging.getLogger(__name__)
@@ -93,6 +93,11 @@ class Snapshot:
     error: ErrorInfo | None = None
     not_fixed: bool = False  # error shown again after a failed fix attempt
     labels: tuple[tuple[int, str], ...] = ()  # (button, label) for buttons with a function
+    # Progress of the running task 0..1 (device check; building and saving the collage),
+    # -1 = no measurable progress. `progress_step` is the size of one step, so that the
+    # display can move on smoothly without passing the next step.
+    progress: float = -1.0
+    progress_step: float = 0.0
 
     @property
     def lights(self) -> frozenset[int]:
@@ -189,6 +194,7 @@ class Flow:
     def _on_checking(self, ev: Event) -> bool:
         if isinstance(ev, DeviceReady) and ev.device in self._pending:
             self._pending.discard(ev.device)
+            self._update(progress=1 - len(self._pending) / len(DEVICES))
             if not self._pending:
                 self._continue_after_check()
             return True
@@ -236,6 +242,10 @@ class Flow:
         return self._device_failure(ev)
 
     def _on_assembling(self, ev: Event) -> bool:
+        if isinstance(ev, Progress):
+            # building and saving form one bar: photos read, then files written
+            self._update(progress=ev.done / self._task_steps())
+            return True
         if isinstance(ev, AssemblyDone):
             self._fixing = None
             self._collage = ev.image
@@ -249,6 +259,9 @@ class Flow:
         return self._device_failure(ev)
 
     def _on_saving(self, ev: Event) -> bool:
+        if isinstance(ev, Progress):
+            self._update(progress=(len(self._images) + ev.done) / self._task_steps())
+            return True
         if isinstance(ev, SaveDone):
             self._fixing = None
             self._enter_result(self._collage)
@@ -304,7 +317,7 @@ class Flow:
                 self._enter_fixed()
             return True
         if isinstance(ev, (DeviceFailed, DeviceReady, TimerExpired, CaptureDone, PrintDone,
-                           AssemblyDone, AssemblyFailed, SaveDone)):
+                           AssemblyDone, AssemblyFailed, SaveDone, Progress)):
             return True  # late results are irrelevant; only the operator's confirmation counts
         return False
 
@@ -356,7 +369,7 @@ class Flow:
 
     def _enter_checking(self) -> None:
         self._pending = set(DEVICES)
-        self._set(State.CHECKING, labels=())
+        self._set(State.CHECKING, labels=(), progress=0.0, progress_step=1 / len(DEVICES))
         self._storage.check()
         self._camera.check()
         self._printer.check()
@@ -389,12 +402,18 @@ class Flow:
         self._set(State.CAPTURING, countdown=0, labels=())
         self._camera.capture(len(self._images))
 
+    def _task_steps(self) -> int:
+        """Steps of building and saving: every photo read, every file written (+ collage)."""
+        return 2 * len(self._images) + 1
+
     def _enter_assembling(self) -> None:
-        self._set(State.ASSEMBLING, shot=len(self._images), labels=())
+        self._set(State.ASSEMBLING, shot=len(self._images), labels=(), progress=0.0,
+                  progress_step=1 / self._task_steps())
         self._assembler.assemble(list(self._images))
 
     def _enter_saving(self) -> None:
-        self._set(State.SAVING, labels=())
+        self._set(State.SAVING, labels=(), progress=len(self._images) / self._task_steps(),
+                  progress_step=1 / self._task_steps())
         self._storage.save(list(self._images), self._collage)
 
     def _enter_result(self, collage: bytes) -> None:
@@ -452,6 +471,9 @@ class Flow:
             changes.setdefault("error", None)
         if state != State.ERROR:
             changes.setdefault("not_fixed", False)
+        if state not in (State.CHECKING, State.ASSEMBLING, State.SAVING):
+            changes.setdefault("progress", -1.0)
+            changes.setdefault("progress_step", 0.0)
         if state in (State.READY, State.CHECKING):
             changes.setdefault("collage", None)
             changes.setdefault("shot", 0)
