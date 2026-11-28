@@ -119,7 +119,12 @@ Geräte melden Rohbefunde (z. B. Gutenprint-Code `03`, `PTP Timeout`). Ein Über
 Gerät bildet sie auf Katalog-Kennungen ab. **Unbekannte Codes** führen auf eine allgemeine
 Anleitung mit dem Rohcode für die Fehlersuche.
 
-**Anleitungen** liegen im Repo unter `ui/guides/` (QML) mit Abbildungen unter `assets/guides/`.
+**Anleitungen** liegen im Repo unter `ui/guides/` (QML). Ihre Abbildungen stammen aus dem
+Canon-Handbuch und kommen **nicht ins Repo**: Das Skript `tools/extract_guide_images.py`
+erzeugt sie reproduzierbar aus einer lokalen Kopie des Handbuch-PDFs (Seite, Ausschnitt,
+Freistellung je Abbildung sind im Skript festgelegt) nach `assets/guides/`, das in `.gitignore`
+steht. Das Installationsskript ruft die Extraktion auf, wenn das Handbuch angegeben wird.
+Fehlt eine Abbildung, zeigt die Anleitung einen Platzhalter mit Text, die Box bleibt bedienbar.
 Sie bestehen aus einer kleinen Bausteinbibliothek: Schritt, Bild, Klappe (Drehung um ein
 Scharnier), Einschieben, Pfeil, Bildunterschrift, Ablauf. Ein **Vorschau-Programm**
 (`photobox-guide-preview <name>`) zeigt eine Anleitung auf dem PC im Fenster mit Schritt-Steuerung,

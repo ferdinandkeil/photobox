@@ -15,9 +15,11 @@ htmlcov/
 *.jpg
 *.JPG
 *.png
-!assets/**/*.png
 *.mp4
-!assets/**/*.mp4
+*.pdf
+
+# Aus dem Canon-Handbuch extrahierte Abbildungen (urheberrechtlich geschützt, nur lokal)
+/assets/guides/
 
 # Editor
 *.swp

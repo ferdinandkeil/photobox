@@ -106,7 +106,9 @@ Die Box kann jetzt alles, was die alte konnte.
 - Weitere Anleitungen: Verriegelung der Tintenkassette entfernen, Papierkassette befüllen und
   einsetzen, Einschalt-Checkliste (Papierkassette eingesetzt, Drucker eingeschaltet),
   Objektivdeckel, Kamera aus- und einschalten, Stick einstecken bzw. leeren, allgemeiner Fehler
-- Abbildungen aus dem Handbuch unter `assets/guides/` (Rechte klären, bevor sie ins öffentliche Repo kommen)
+- Skript `tools/extract_guide_images.py`: extrahiert und bearbeitet die Abbildungen reproduzierbar
+  aus einer lokalen Kopie des Handbuch-PDFs nach `assets/guides/` (nicht im Repo). Platzhalter,
+  falls eine Abbildung fehlt
 
 **Abnahme:** Alle Anleitungen in der Vorschau und auf dem Gerät flüssig, vom Nutzer freigegeben.
 
