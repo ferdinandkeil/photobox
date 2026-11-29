@@ -13,6 +13,7 @@ Sketch {
     function ease(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 }
 
     BoxBack {
+        id: back
         unscrew: scene.phase === "unscrew" ? scene.ease((scene.t - 700) / 2200)
                : scene.phase === "close" ? 1 - scene.ease((scene.t - 2400) / 1800) : 1
         lift: scene.phase === "lift" ? scene.ease((scene.t - 600) / 1800)
@@ -25,8 +26,8 @@ Sketch {
             readonly property bool out: scene.phase === "unscrew"
             readonly property real r: parent.width * 0.05
             width: r * 2.8; height: width
-            x: modelData * parent.width - width / 2
-            y: 0.79 * parent.height - height / 2
+            x: back.mapX(modelData) * parent.width - width / 2
+            y: back.mapY(back.screwY) * parent.height - height / 2
             opacity: out ? Math.max(0, Math.min(1, (scene.t - 500) / 400, (3400 - scene.t) / 400))
                          : Math.max(0, Math.min(1, (scene.t - 2200) / 300, (4600 - scene.t) / 300))
             onWidthChanged: requestPaint()
@@ -53,12 +54,12 @@ Sketch {
     }
     BlockArrow {
         visible: scene.phase === "lift"
-        fromX: 0.5; fromY: 0.48; toX: 0.5; toY: 0.18
+        fromX: 0.5; fromY: 0.56; toX: 0.5; toY: 0.24
         from: 300; to: 2800
     }
     BlockArrow {
         visible: scene.phase === "close"
-        fromX: 0.5; fromY: 0.18; toX: 0.5; toY: 0.48
+        fromX: 0.5; fromY: 0.24; toX: 0.5; toY: 0.56
         from: 100; to: 2000
     }
 }

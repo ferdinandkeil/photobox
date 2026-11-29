@@ -2,6 +2,8 @@
 // by two thumb screws at the bottom centre; unscrewed, it slides up and opens the compartment
 // with the printer, the power strip and the Raspberry Pi. Coordinates relative to the drawing,
 // which is square as well (Sketch aspect 1).
+// The box including its side rails is square: drawn in a frame of x 0.08 … 0.92, y 0.1 … 0.82
+// and mapped to x 0.14 … 0.86, y 0.18 … 0.9 of the drawing (see mapX, mapY).
 //   unscrew: 0..1  thumb screws turned out (counter-clockwise)
 //   lift:    0..1  panel pushed up
 import QtQuick 2.15
@@ -15,6 +17,13 @@ Item {
     readonly property real liftHeight: 0.24  // of the drawing height
     // the square panel: x 0.14 … 0.86, y 0.1 … 0.82; screws on its bottom edge
     readonly property real screwY: 0.79
+    readonly property real sx: 0.72 / 0.84  // squeezes the drawing frame horizontally
+    function mapX(x) { return 0.5 + (x - 0.5) * sx }
+    function mapY(y) { return y + 0.08 }
+    function frame(ctx, W, H) {  // apply the mapping to a canvas
+        ctx.translate(W * (0.5 - 0.5 * sx), H * 0.08)
+        ctx.scale(sx, 1)
+    }
 
     anchors.fill: parent
 
@@ -24,7 +33,7 @@ Item {
         onWidthChanged: requestPaint()
         onPaint: {
             var ctx = getContext("2d"), W = width, H = height
-            ctx.reset(); ctx.lineWidth = box.lw; ctx.lineJoin = "round"
+            ctx.reset(); box.frame(ctx, W, H); ctx.lineWidth = box.lw; ctx.lineJoin = "round"
             function rect(x, y, w, h, fill, stroke, r) {
                 ctx.beginPath()
                 if (r) { ctx.moveTo(x * W + r, y * H); ctx.arcTo((x + w) * W, y * H, (x + w) * W, (y + h) * H, r)
@@ -73,7 +82,7 @@ Item {
             onWidthChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d"), W = width, H = height
-                ctx.reset(); ctx.lineWidth = box.lw; ctx.lineJoin = "round"
+                ctx.reset(); box.frame(ctx, W, H); ctx.lineWidth = box.lw; ctx.lineJoin = "round"
                 // square panel with a notch for the power inlet at the bottom right
                 var x0 = 0.14 * W, x1 = 0.86 * W, y0 = 0.1 * H, y1 = 0.82 * H
                 ctx.beginPath()
@@ -96,8 +105,8 @@ Item {
             model: [0.44, 0.56]
             Item {  // thumb screw: knurled head, turns counter-clockwise and comes out
                 width: box.width * 0.06; height: width
-                x: modelData * box.width - width / 2
-                y: box.screwY * box.height - height / 2
+                x: box.mapX(modelData) * box.width - width / 2
+                y: box.mapY(box.screwY) * box.height - height / 2
                 scale: 1 + 0.15 * box.unscrew
                 Canvas {
                     anchors.fill: parent
@@ -130,7 +139,7 @@ Item {
         onWidthChanged: requestPaint()
         onPaint: {
             var ctx = getContext("2d"), W = width, H = height
-            ctx.reset(); ctx.lineWidth = box.lw; ctx.lineJoin = "round"
+            ctx.reset(); box.frame(ctx, W, H); ctx.lineWidth = box.lw; ctx.lineJoin = "round"
             ctx.fillStyle = "#f6f6f4"; ctx.strokeStyle = box.s.line
             // flush with the closed panel at the top and the bottom
             ctx.beginPath(); ctx.rect(0.08 * W, 0.1 * H, 0.06 * W, 0.72 * H); ctx.fill(); ctx.stroke()
