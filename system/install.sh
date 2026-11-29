@@ -85,14 +85,25 @@ boot_rw
 ensure_line "$BOOT/config.txt" "dtoverlay=pwm,pin=18,func=2"
 ensure_line "$BOOT/config.txt" "disable_splash=1"
 
-step "Kiosk: labwc startet nur die Photobox"
-install -d -o "$USER_NAME" -g "$USER_NAME" "$USER_HOME/.config/labwc" "$USER_HOME/Desktop"
-install -m 0644 -o "$USER_NAME" -g "$USER_NAME" "$REPO/system/kiosk/labwc-autostart" \
-    "$USER_HOME/.config/labwc/autostart"
+step "Kiosk: eigene Sitzung, labwc startet nur die Photobox"
+raspi-config nonint do_boot_behaviour B4  # automatic login of pi into a graphical session
+raspi-config nonint do_blanking 1  # no screen blanking
+# configuration of the kiosk session: the desktop's labwc settings (keyboard layout, ...)
+# with the photobox as the only autostart
+install -d /etc/photobox/labwc
+for f in rc.xml environment menu.xml; do
+    [ -f "/etc/xdg/labwc/$f" ] && install -m 0644 "/etc/xdg/labwc/$f" /etc/photobox/labwc/
+done
+install -m 0644 "$REPO/system/kiosk/labwc-autostart" /etc/photobox/labwc/autostart
+install -m 0755 "$REPO/system/kiosk/photobox-kiosk" /usr/local/bin/photobox-kiosk
+install -m 0644 "$REPO/system/kiosk/photobox-session.desktop" /usr/share/wayland-sessions/photobox.desktop
+sed -i 's/^autologin-session=.*/autologin-session=photobox/' /etc/lightdm/lightdm.conf
+grep -q '^autologin-session=photobox' /etc/lightdm/lightdm.conf || fail "Anmeldung (lightdm.conf) nicht umgestellt"
+# earlier versions used the user's labwc autostart
+rm -f "$USER_HOME/.config/labwc/autostart"
+install -d -o "$USER_NAME" -g "$USER_NAME" "$USER_HOME/Desktop"
 install -m 0644 -o "$USER_NAME" -g "$USER_NAME" "$REPO/system/kiosk/photobox.desktop" \
     "$USER_HOME/Desktop/photobox.desktop"
-raspi-config nonint do_boot_behaviour B4  # desktop with automatic login of pi
-raspi-config nonint do_blanking 1  # no screen blanking
 
 step "Startbild (Plymouth)"
 THEME=/usr/share/plymouth/themes/photobox

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Photobox kiosk session (wayland session "photobox", chosen for the automatic login).
+# Like /usr/bin/labwc-pi of Raspberry Pi OS, but labwc reads only the kiosk configuration in
+# /etc/photobox/labwc and does not merge the desktop's autostart (no -m): it starts only the
+# photobox. Installed to /usr/local/bin/photobox-kiosk by system/install.sh.
+. /usr/bin/setup_env
+
+if raspi-config nonint is_pi; then
+    export WLR_DRM_FORCE_LIBLIFTOFF=1
+    raspi-config nonint gpu_has_mmu || export WLR_RENDERER=pixman
+fi
+
+exec /usr/bin/labwc -C /etc/photobox/labwc

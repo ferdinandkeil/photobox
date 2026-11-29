@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Photobox
+Comment=Photobox im Kiosk-Betrieb (Desktop per Esc 3 s)
+Exec=/usr/local/bin/photobox-kiosk
+Type=Application
