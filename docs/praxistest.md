@@ -435,6 +435,9 @@ Imager mit cloud-init eingerichtet).
 | Stromausfall im Bereit-Zustand | Neustart direkt in den Kiosk, Stick ohne halbe Dateien (nur Hinweis „nicht sauber ausgehängt“), keine alten Druckaufträge; der CP1300 schaltet sich nicht selbst ein → „Drucker nicht gefunden“ mit Anleitung |
 | Schreibschutz | `overlayroot` aktiv, `/boot/firmware` schreibgeschützt; Fotos und Protokolle weiter auf dem Stick |
 
+**Abnahme Phase 7 (29.11.2026):** auf der Testkarte abgenommen, Version 1.0.0. Offen: Installation
+auf einer frischen Karte nach `docs/installation.md` per `git clone` (nachholen).
+
 Befunde: PyMuPDF 1.25 (Raspberry Pi OS) rechnet die CMYK-Farben der Handbücher anders um als
 2.x; das Extraktionsskript gleicht das aus. Das Desktop-Symbol fragte vor dem Start nach
 (libfm `quick_exec`).
