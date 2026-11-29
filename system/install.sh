@@ -60,12 +60,18 @@ step "Drucker: Hilfsskript, sudo-Regel, ipp-usb-Sperre"
 install -m 0755 "$REPO/system/photobox-printer-helper" /usr/local/sbin/photobox-printer-helper
 install -m 0440 "$REPO/system/sudoers/photobox" /etc/sudoers.d/photobox
 visudo -cf /etc/sudoers.d/photobox >/dev/null || fail "sudo-Regel fehlerhaft"
-# Raspberry Pi OS grants pi unrestricted sudo without password; that would make the narrow
-# rule above pointless. Maintenance with sudo needs the password of pi from now on.
-if [ -f /etc/sudoers.d/010_pi-nopasswd ]; then
-    rm -f /etc/sudoers.d/010_pi-nopasswd
-    echo "Hinweis: sudo verlangt für $USER_NAME ab jetzt das Passwort."
-fi
+# Raspberry Pi OS grants pi unrestricted sudo without password (010_pi-nopasswd, or on trixie
+# 90-cloud-init-users written by the Imager); that would make the narrow rule above
+# pointless. Maintenance with sudo needs the password of pi from then on, so pi must have one.
+for f in /etc/sudoers.d/*; do
+    [ "$f" = /etc/sudoers.d/photobox ] && continue
+    grep -qE "^[[:space:]]*$USER_NAME[[:space:]].*NOPASSWD:[[:space:]]*ALL" "$f" 2>/dev/null || continue
+    passwd -S "$USER_NAME" | awk '{exit $2 == "P" ? 0 : 1}' \
+        || fail "$USER_NAME hat kein Passwort: erst mit 'sudo passwd $USER_NAME' eines setzen"
+    sed -i "/^[[:space:]]*$USER_NAME[[:space:]].*NOPASSWD:[[:space:]]*ALL/d" "$f"
+    visudo -cf "$f" >/dev/null || fail "$f nach dem Ändern fehlerhaft"
+    echo "Hinweis: sudo verlangt für $USER_NAME ab jetzt das Passwort (Regel aus $f entfernt)."
+done
 install -d /etc/ipp-usb/quirks
 install -m 0644 "$REPO/system/ipp-usb/photobox.conf" /etc/ipp-usb/quirks/photobox.conf
 systemctl restart ipp-usb 2>/dev/null || true

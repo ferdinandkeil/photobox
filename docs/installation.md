@@ -30,7 +30,8 @@ Abbildungen der Anleitungen und als letzten Schritt den Schreibschutz. Das Skrip
 jederzeit erneut starten.
 
 **Achtung:** `install.sh` entfernt die Standardregel, mit der `pi` ohne Passwort alles per
-sudo darf. Wartung mit sudo braucht danach das Passwort von `pi`.
+sudo darf (auf trixie in `/etc/sudoers.d/90-cloud-init-users`). Wartung mit sudo braucht danach
+das Passwort von `pi`, das im Imager gesetzt wurde.
 
 Nach dem Neustart zeigt die Box das Startbild und dann die Einschalt-Checkliste.
 
