@@ -19,7 +19,8 @@ Item {
     onActiveChanged: if (active) time = 0
 
     opacity: active ? 1 : 0
-    visible: opacity > 0
+    // Steps stay "visible" at opacity 0, so that their drawings (Canvas) are painted before
+    // the step fades in; otherwise layers appeared one after the other for a moment.
     Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutQuad } }
 
     NumberAnimation on time {

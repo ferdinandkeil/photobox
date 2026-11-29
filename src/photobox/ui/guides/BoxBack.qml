@@ -101,7 +101,7 @@ Item {
                 }
                 // holes for the threaded bolts of the thumb nuts, visible once the nuts are off
                 // (round on screen: the canvas is squeezed horizontally)
-                var r = 0.014 * W
+                var r = 0.007 * W
                 for (var k = 0; k < 2; ++k) {
                     var cx = [0.44, 0.56][k] * W, cy = box.screwY * H
                     ctx.beginPath(); ctx.ellipse(cx - r / box.sx, cy - r, 2 * r / box.sx, 2 * r)
