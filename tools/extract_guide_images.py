@@ -515,29 +515,6 @@ def scene_paper_inner_close(doc):
     }, {}
 
 
-def scene_paper_cover(doc):
-    """Opening the cover of the paper cassette compartment (user guide p. 18, step 4)."""
-    page = doc[17]
-    clip = (22, 238, 142, 336)
-    paths = drawings_in(page, clip)
-    cover = part(paths)
-    body = next(d for d in cover if is_fill(d, PART_BLUE))
-    # small blue parts (hinge pins) move with the cover
-    cover += [d for d in paths if is_fill(d, PART_BLUE) and d not in cover]
-    arrow = [d for d in paths if is_arrow(d)]
-    printer = [d for d in paths if d not in cover and d not in arrow]
-
-    def outside(d):
-        return dict(d, fill=FLAP_OUTSIDE)
-
-    return {
-        "printer": render_paths(page, printer, clip, opaque=True),
-        "flap_inside": render_paths(page, cover, clip),
-        "flap_outside": render_paths(page, [body], clip, recolour=outside),
-        "arrow": render_paths(page, arrow, clip),
-    }, hinge_geometry(body, clip)
-
-
 def scene_split(doc, page: int, clip, **layers: Callable[[dict], bool]):
     """A picture split by colour: one layer per predicate, the rest as opaque "base"."""
     pg = doc[page - 1]
@@ -588,7 +565,6 @@ SCENES = {
     "paper_lids": scene_paper_lids,
     "paper_load": scene_paper_load,
     "paper_inner_close": scene_paper_inner_close,
-    "paper_cover": scene_paper_cover,
     "paper_insert": scene_paper_insert,
     "ink_remove": scene_ink_remove,
     "ink_flap": scene_ink_flap,
