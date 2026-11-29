@@ -1,55 +1,65 @@
 // Scene for opening the back of the box (own drawing). `phase`:
 //   "unscrew": the two thumb screws at the bottom centre are turned out
-//   "lift":    the back panel is pushed up, the compartment with the printer opens
+//   "lift":    the open box flashes up briefly, then the back panel is pushed up
 //   "close":   the panel slides down again and the screws are turned in
 import QtQuick 2.15
 
 Sketch {
     id: scene
     property string phase: "unscrew"
-    aspect: 0.82
+    aspect: 1  // the box is square
     readonly property real t: parent && parent.time !== undefined ? parent.time : 0
 
     function ease(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 }
 
     BoxBack {
-        highlight: scene.phase === "unscrew" || (scene.phase === "close" && scene.t > 2200)
         unscrew: scene.phase === "unscrew" ? scene.ease((scene.t - 700) / 2200)
                : scene.phase === "close" ? 1 - scene.ease((scene.t - 2400) / 1800) : 1
-        lift: scene.phase === "lift" ? scene.ease((scene.t - 600) / 1800)
+        // "lift": the open box flashes up briefly, then the panel slides up
+        lift: scene.phase === "lift" ? (scene.t > 300 && scene.t < 900 ? 1 : scene.ease((scene.t - 1300) / 1800))
             : scene.phase === "close" ? 1 - scene.ease((scene.t - 300) / 1600) : 0
     }
-    // counter-clockwise arrows at the screws
+    // arrows around the screws: counter-clockwise to unscrew, clockwise to screw in
     Repeater {
-        model: scene.phase === "unscrew" ? [0.44, 0.56] : []
+        model: scene.phase === "unscrew" || scene.phase === "close" ? [0.44, 0.56] : []
         Canvas {
-            readonly property real r: scene.width > 0 ? parent.width * 0.05 : 0
-            width: r * 2.6; height: width
+            readonly property bool out: scene.phase === "unscrew"
+            readonly property real r: parent.width * 0.05
+            width: r * 2.8; height: width
             x: modelData * parent.width - width / 2
-            y: 0.905 * parent.height - height / 2
-            opacity: Math.max(0, Math.min(1, (scene.t - 500) / 400, (3400 - scene.t) / 400))
+            y: 0.79 * parent.height - height / 2
+            opacity: out ? Math.max(0, Math.min(1, (scene.t - 500) / 400, (3400 - scene.t) / 400))
+                         : Math.max(0, Math.min(1, (scene.t - 2200) / 300, (4600 - scene.t) / 300))
             onWidthChanged: requestPaint()
+            onOutChanged: requestPaint()
             onPaint: {
-                var ctx = getContext("2d"), c = width / 2, R = width * 0.42
+                var ctx = getContext("2d"), c = width / 2, R = width * 0.4
+                // screen angles (y down): from a0 to a1, counter-clockwise on screen = decreasing
+                var a0 = out ? -0.4 : -2.4, a1 = out ? -2.4 : -0.4
                 ctx.reset()
                 ctx.lineWidth = width * 0.07; ctx.strokeStyle = "#0078c2"; ctx.lineCap = "round"
-                ctx.beginPath(); ctx.arc(c, c, R, -0.3, -2.2, true); ctx.stroke()
-                var ax = c + R * Math.cos(-2.2), ay = c + R * Math.sin(-2.2)
+                ctx.beginPath(); ctx.arc(c, c, R, a0, a1, out); ctx.stroke()
+                // head at the end, pointing along the direction of travel
+                var ex = c + R * Math.cos(a1), ey = c + R * Math.sin(a1)
+                var sgn = out ? -1 : 1  // da/dt
+                var dx = -Math.sin(a1) * sgn, dy = Math.cos(a1) * sgn  // unit tangent
+                var h = width * 0.16, w = width * 0.1
                 ctx.beginPath()
-                ctx.moveTo(ax - width * 0.1, ay - width * 0.02); ctx.lineTo(ax + width * 0.02, ay + width * 0.12)
-                ctx.lineTo(ax + width * 0.08, ay - width * 0.07); ctx.closePath()
-                ctx.fillStyle = "#0078c2"; ctx.fill()
+                ctx.moveTo(ex + dx * h, ey + dy * h)
+                ctx.lineTo(ex - dy * w, ey + dx * w)
+                ctx.lineTo(ex + dy * w, ey - dx * w)
+                ctx.closePath(); ctx.fillStyle = "#0078c2"; ctx.fill()
             }
         }
     }
     BlockArrow {
         visible: scene.phase === "lift"
-        fromX: 0.5; fromY: 0.5; toX: 0.5; toY: 0.18
-        from: 300; to: 2800
+        fromX: 0.5; fromY: 0.48; toX: 0.5; toY: 0.18
+        from: 1100; to: 3600
     }
     BlockArrow {
         visible: scene.phase === "close"
-        fromX: 0.5; fromY: 0.18; toX: 0.5; toY: 0.5
+        fromX: 0.5; fromY: 0.18; toX: 0.5; toY: 0.48
         from: 100; to: 2000
     }
 }
