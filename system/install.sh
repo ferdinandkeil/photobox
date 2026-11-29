@@ -65,10 +65,10 @@ visudo -cf /etc/sudoers.d/photobox >/dev/null || fail "sudo-Regel fehlerhaft"
 # pointless. Maintenance with sudo needs the password of pi from then on, so pi must have one.
 for f in /etc/sudoers.d/*; do
     [ "$f" = /etc/sudoers.d/photobox ] && continue
-    grep -qE "^[[:space:]]*$USER_NAME[[:space:]].*NOPASSWD:[[:space:]]*ALL" "$f" 2>/dev/null || continue
+    grep -qE "^[[:space:]]*${USER_NAME}[[:space:]].*NOPASSWD:[[:space:]]*ALL" "$f" 2>/dev/null || continue
     passwd -S "$USER_NAME" | awk '{exit $2 == "P" ? 0 : 1}' \
         || fail "$USER_NAME hat kein Passwort: erst mit 'sudo passwd $USER_NAME' eines setzen"
-    sed -i "/^[[:space:]]*$USER_NAME[[:space:]].*NOPASSWD:[[:space:]]*ALL/d" "$f"
+    sed -i "/^[[:space:]]*${USER_NAME}[[:space:]].*NOPASSWD:[[:space:]]*ALL/d" "$f"
     visudo -cf "$f" >/dev/null || fail "$f nach dem Ändern fehlerhaft"
     echo "Hinweis: sudo verlangt für $USER_NAME ab jetzt das Passwort (Regel aus $f entfernt)."
 done
