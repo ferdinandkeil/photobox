@@ -14,7 +14,7 @@ auf dem PC simulierte. Fehler sind normale Zustände des Ablaufs, jeder mit Anle
 ┌──────────────────────── Raspberry Pi 3 · Raspberry Pi OS 13 (64-bit) · Root schreibgeschützt ─┐
 │                                                                                              │
 │  labwc (Wayland, Autologin)                                                                  │
-│   └─ photobox  (Python 3.13, PyQt5 5.15, Benutzer pi, systemd-User-Dienst mit Neustart)      │
+│   └─ photobox  (Python 3.13, PyQt5 5.15, Benutzer pi, Kiosk-Sitzung mit Neustart)            │
 │        ├─ Oberfläche (QML)                                                                   │
 │        ├─ Ablaufsteuerung (Zustandsautomat)                                                  │
 │        └─ Geräte: Kamera ── libgphoto2 ──────────────── USB ── Canon EOS 1000D               │
@@ -286,7 +286,7 @@ Durchgängen.
 
 Ein Installationsskript im Repo (`system/install.sh`) richtet ein frisches Raspberry Pi OS ein:
 Pakete, Benutzerrechte (Gruppe `lpadmin`), Hilfsskript und sudoers-Regel, `ipp-usb`-Sperre,
-CUPS-Warteschlange, `config.txt` (Blitz-Pin), Autostart als systemd-User-Dienst mit
+CUPS-Warteschlange, `config.txt` (Blitz-Pin), Autostart über das Kiosk-Sitzungsskript (`system/kiosk/photobox-session`) mit
 `Restart=always`, Mauszeiger ausblenden, Bildschirmschoner aus. Als **letzter Schritt** wird der
 Schreibschutz aktiviert.
 
@@ -312,7 +312,7 @@ photobox/
 │   │   └── guides/    Anleitungs-Bausteine und Anleitungen
 │   └── app.py         Start, Auswahl real/sim
 ├── assets/            Abbildungen für Anleitungen, Standard-Hintergründe
-├── system/            install.sh, Hilfsskript, sudoers, systemd, ipp-usb-Quirk
+├── system/            install.sh, Hilfsskript, sudoers, Kiosk, Startbild, ipp-usb-Quirk
 ├── tests/
 └── docs/
 ```

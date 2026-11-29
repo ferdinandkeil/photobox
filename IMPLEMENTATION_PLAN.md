@@ -138,7 +138,7 @@ Die Box kann jetzt alles, was die alte konnte.
 - `system/install.sh`: Pakete, Rechte, Hilfsskript und sudoers, `ipp-usb`-Sperre, CUPS,
   Polkit-Regel für den USB-Stick (`system/polkit/`), `config.txt` mit
   `dtoverlay=pwm,pin=18,func=2` (Hardware-PWM für den Blitz, Pin nach dem Booten „low“),
-  systemd-User-Dienst mit Neustart, Schreibschutz als letzter Schritt. Wiederholbar ausführbar.
+  Kiosk-Sitzungsskript mit Neustart nach Absturz (statt systemd-User-Dienst, Entscheidung 29.11.2026), Schreibschutz als letzter Schritt. Wiederholbar ausführbar.
   Entscheiden: Raspberry Pi OS gibt `pi` uneingeschränktes sudo ohne Passwort
   (`/etc/sudoers.d/010_pi-nopasswd`), das hebelt die eng gefasste Regel für das Hilfsskript aus.
   Achtung: `raspi-config` setzt beim Schreibschutz auch `/boot/firmware` in der `fstab` auf `ro`;

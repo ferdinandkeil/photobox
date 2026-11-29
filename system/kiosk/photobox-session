@@ -1,0 +1,26 @@
+#!/bin/bash
+# Photobox kiosk session: started by labwc instead of the desktop (see labwc-autostart).
+# Runs the photobox and restarts it after a crash. When the operator holds Esc for 3 s,
+# the photobox exits with code 10 and this script starts the normal desktop.
+# Installed to /usr/local/bin/photobox-session by system/install.sh.
+set -u
+
+EXIT_DESKTOP=10
+REPO=/opt/photobox  # replaced by install.sh
+
+start_desktop() {
+    # the desktop components of Raspberry Pi OS, as its own labwc autostart starts them
+    sh /etc/xdg/labwc/autostart &
+    exit 0
+}
+
+while true; do
+    PYTHONPATH="$REPO/src" python3 -m photobox
+    rc=$?
+    case $rc in
+        0) exit 0 ;;                       # regular end (e.g. shutdown)
+        "$EXIT_DESKTOP") start_desktop ;;  # Esc held
+        *) logger -t photobox "photobox exited with $rc, restarting"
+           sleep 2 ;;                      # crash: start again
+    esac
+done

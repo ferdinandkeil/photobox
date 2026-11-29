@@ -20,9 +20,14 @@ QML_DIR = Path(__file__).parent / "ui" / "qml"
 # Devices that already have a real implementation (the others are simulated)
 REAL_DEVICES = {"camera", "panel", "printer", "storage"}
 
+# Exit code when the operator held Esc: the kiosk session then starts the desktop
+EXIT_DESKTOP = 10
+
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="photobox", description="Photobox")
+    parser = argparse.ArgumentParser(
+        prog="photobox", description="Photobox. Without --sim: all real devices, fullscreen "
+        "(the box). Hold Esc for 3 s to leave to the desktop (exit code 10).")
     parser.add_argument("--sim", action="store_true",
                         help="run with simulated devices (on a PC)")
     parser.add_argument("--data", type=Path, default=Path("sim-data"),
@@ -117,6 +122,7 @@ class SimApp:
         self.bridge = Bridge(self.flow, self.camera, self.panel, parent, style=self.style,
                              dark_ready=self.dark_ready)
         self.sim_control = SimControl(self.faults, parent)
+        simulated = REAL_DEVICES - real
 
         self.engine = QQmlApplicationEngine(parent)
         self.engine.addImageProvider("preview", JpegProvider(self.camera.latest_frame))
@@ -127,11 +133,12 @@ class SimApp:
         ctx.setContextProperty("guideAssets", QUrl.fromLocalFile(str(assets_dir())).toString())
         ctx.setContextProperty("guideScenes", scenes())
         self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
-        self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "SimControl.qml")))
-        if len(self.engine.rootObjects()) < 2:
+        if simulated:  # control window for simulated faults, not on the box
+            self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "SimControl.qml")))
+        if len(self.engine.rootObjects()) < (2 if simulated else 1):
             raise RuntimeError("QML could not be loaded")
         self.window = self.engine.rootObjects()[0]
-        self.window.setProperty("simulation", True)
+        self.window.setProperty("simulation", bool(simulated))
 
     def start(self) -> None:
         self.flow.start()
@@ -152,9 +159,11 @@ class SimApp:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    if not args.sim:
-        print("Real devices are not implemented yet (phases 2–4). Use --sim.", file=sys.stderr)
-        return 2
+    if args.sim:
+        real = frozenset(args.real)
+    else:  # the box: every device real, fullscreen
+        real = frozenset(REAL_DEVICES)
+        args.fullscreen = True
 
     # Qt imports only here so that the core stays importable without Qt
     from PyQt5.QtCore import QTimer
@@ -163,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     app = QGuiApplication(sys.argv[:1])
     app.setApplicationName("photobox")
     try:
-        sim = SimApp(args.data, parent=app, real=frozenset(args.real))
+        sim = SimApp(args.data, parent=app, real=real)
     except RuntimeError as exc:
         log.error("%s", exc)
         return 1
@@ -184,10 +193,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sim.start()
     try:
-        return app.exec_()
+        result = app.exec_()
     finally:
         log.info("shutting down")
-        sim.close()
+        sim.close()  # disconnects the camera cleanly
+    if result == EXIT_DESKTOP:
+        log.info("leaving to the desktop")
+    return result
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+// Photobox boot screen: the splash image centred on the light background, a small pulsing
+// dot below as loading indicator.
+Window.SetBackgroundTopColor(0.97, 0.96, 0.93);
+Window.SetBackgroundBottomColor(0.93, 0.90, 0.86);
+
+splash = Image("splash.png");
+scale = Math.Min(Window.GetWidth() / splash.GetWidth(), Window.GetHeight() / splash.GetHeight());
+if (scale < 1) splash = splash.Scale(splash.GetWidth() * scale, splash.GetHeight() * scale);
+sprite = Sprite(splash);
+sprite.SetX(Window.GetX() + (Window.GetWidth() - splash.GetWidth()) / 2);
+sprite.SetY(Window.GetY() + (Window.GetHeight() - splash.GetHeight()) / 2);
+
+dot = Image("dot.png");
+dots = [];
+for (i = 0; i < 3; i++) {
+    dots[i] = Sprite(dot);
+    dots[i].SetX(Window.GetX() + Window.GetWidth() / 2 + (i - 1) * 40 - dot.GetWidth() / 2);
+    dots[i].SetY(Window.GetY() + Window.GetHeight() * 0.8);
+}
+t = 0;
+fun refresh() {
+    t++;
+    for (i = 0; i < 3; i++) {
+        phase = (t / 12 - i * 0.6);
+        dots[i].SetOpacity(0.25 + 0.75 * Math.Abs(Math.Sin(phase)));
+    }
+}
+Plymouth.SetRefreshFunction(refresh);

@@ -220,6 +220,10 @@ def main(argv: list[str] | None = None) -> int:
         def releaseButton(self, button):  # noqa: N802
             pass
 
+        @pyqtSlot()
+        def leaveToDesktop(self):  # noqa: N802
+            print("Esc held: the box would leave to the desktop now")
+
         @pyqtProperty(int, constant=True)
         def holding(self):
             return 0

@@ -69,6 +69,14 @@ class Bridge(QObject):
     def releaseButton(self, button: int) -> None:  # noqa: N802 (Qt naming)
         self._flow.handle(ButtonReleased(button))
 
+    @pyqtSlot()
+    def leaveToDesktop(self) -> None:  # noqa: N802 (Qt naming)
+        """Esc held for 3 s on a keyboard: quit, the kiosk session starts the desktop."""
+        from PyQt5.QtGui import QGuiApplication
+
+        from photobox.app import EXIT_DESKTOP
+        QGuiApplication.instance().exit(EXIT_DESKTOP)
+
     # ---- properties for QML ---------------------------------------------------------------
 
     @pyqtProperty(str, notify=changed)
