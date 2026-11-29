@@ -428,26 +428,11 @@ def scene_ink_remove(doc) -> tuple[dict[str, Image.Image], dict]:
     return layers, {}
 
 
-def scene_tray(doc, page: int, clip) -> tuple[dict[str, Image.Image], dict]:
-    """Paper cassette moving in or out of the printer: printer, cassette, front, arrow.
-    "front" are the printer parts the guide paints after the cassette: they hide it."""
-    pg = doc[page - 1]
-    paths = drawings_in(pg, clip)
-    tray = part(paths)
-    arrow = [d for d in paths if is_arrow(d)]
-    printer = [d for d in paths if d not in tray and d not in arrow]
-    first = min(d["seqno"] for d in tray)
-    return {
-        "printer": render_paths(pg, printer, clip, opaque=True),
-        "tray": render_paths(pg, tray, clip),
-        "front": render_paths(pg, [d for d in printer if d["seqno"] > first], clip),
-        "arrow": render_paths(pg, arrow, clip),
-    }, {}
-
-
 def scene_paper_insert(doc):
-    """Pushing the paper cassette in (user guide p. 18, step 5)."""
-    return scene_tray(doc, 18, (10, 336, 142, 430))
+    """The paper cassette alone (user guide p. 18, step 5): the guides draw the side wall of
+    the box around it themselves (SideWallScene)."""
+    page, clip = doc[17], (10, 336, 142, 430)
+    return {"tray": render_paths(page, part(drawings_in(page, clip)), clip)}, {}
 
 
 def scene_paper_lids(doc):
