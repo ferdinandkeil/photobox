@@ -104,6 +104,17 @@ rm -f "$USER_HOME/.config/labwc/autostart"
 install -d -o "$USER_NAME" -g "$USER_NAME" "$USER_HOME/Desktop"
 install -m 0644 -o "$USER_NAME" -g "$USER_NAME" "$REPO/system/kiosk/photobox.desktop" \
     "$USER_HOME/Desktop/photobox.desktop"
+# open the desktop symbol without the question "seems to be an executable ..."
+LIBFM="$USER_HOME/.config/libfm/libfm.conf"
+install -d -o "$USER_NAME" -g "$USER_NAME" "$(dirname "$LIBFM")"
+[ -f "$LIBFM" ] || printf '[config]\n' > "$LIBFM"
+grep -q '^\[config\]' "$LIBFM" || printf '[config]\n' >> "$LIBFM"
+if grep -q '^quick_exec=' "$LIBFM"; then
+    sed -i 's/^quick_exec=.*/quick_exec=1/' "$LIBFM"
+else
+    sed -i '/^\[config\]/a quick_exec=1' "$LIBFM"
+fi
+chown "$USER_NAME:$USER_NAME" "$LIBFM"
 
 step "Startbild (Plymouth)"
 THEME=/usr/share/plymouth/themes/photobox

@@ -7,6 +7,10 @@ set -u
 
 EXIT_DESKTOP=10
 REPO=/opt/photobox  # replaced by install.sh
+# Qt on Wayland, also when started from outside the session (e.g. for tests via SSH)
+export QT_QPA_PLATFORM=wayland
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 
 start_desktop() {
     # the desktop components of Raspberry Pi OS, as its own labwc autostart starts them
