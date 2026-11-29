@@ -11,6 +11,7 @@ import QtQuick 2.15
 Item {
     id: box
     property real unscrew: 0
+    property real nuts: 1  // 0..1 visibility of the thumb nuts (0 = taken off)
     property real lift: 0
     readonly property SketchStyle s: SketchStyle {}
     readonly property real lw: Math.max(1.5, width * 0.006)
@@ -103,11 +104,13 @@ Item {
 
         Repeater {
             model: [0.44, 0.56]
-            Item {  // thumb screw: knurled head, turns counter-clockwise and comes out
+            Item {  // thumb nut: knurled, turns counter-clockwise, comes out and is taken off
                 width: box.width * 0.06; height: width
                 x: box.mapX(modelData) * box.width - width / 2
                 y: box.mapY(box.screwY) * box.height - height / 2
                 scale: 1 + 0.15 * box.unscrew
+                opacity: box.nuts
+                visible: opacity > 0
                 Canvas {
                     anchors.fill: parent
                     rotation: -720 * box.unscrew

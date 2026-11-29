@@ -1,7 +1,7 @@
 // Scene for opening the back of the box (own drawing). `phase`:
-//   "unscrew": the two thumb screws at the bottom centre are turned out
+//   "unscrew": the two thumb nuts at the bottom centre are turned out and taken off
 //   "lift":    the back panel is pushed up, the compartment with the printer opens
-//   "close":   the panel slides down again and the screws are turned in
+//   "close":   the panel slides down again, the thumb nuts are put on and turned in
 import QtQuick 2.15
 
 Sketch {
@@ -14,6 +14,9 @@ Sketch {
 
     BoxBack {
         id: back
+        // the thumb nuts are taken off before the panel can be pushed up
+        nuts: scene.phase === "unscrew" ? 1 - Math.max(0, Math.min(1, (scene.t - 3000) / 500))
+            : scene.phase === "close" ? Math.max(0, Math.min(1, (scene.t - 2000) / 400)) : 0
         unscrew: scene.phase === "unscrew" ? scene.ease((scene.t - 700) / 2200)
                : scene.phase === "close" ? 1 - scene.ease((scene.t - 2400) / 1800) : 1
         lift: scene.phase === "lift" ? scene.ease((scene.t - 600) / 1800)

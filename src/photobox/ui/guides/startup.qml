@@ -4,8 +4,8 @@ import QtQuick 2.15
 
 Guide {
     Step {
-        title: "Rückwand öffnen: Rändelschrauben lösen"
-        text: "Die beiden Schrauben unten in der Mitte der Rückwand herausdrehen."
+        title: "Rückwand öffnen: Rändelmuttern abschrauben"
+        text: "Die beiden Rändelmuttern unten in der Mitte der Rückwand ganz abschrauben."
         duration: 4.5
         BackPanelScene { phase: "unscrew" }
     }
@@ -36,7 +36,7 @@ Guide {
     }
     Step {
         title: "Rückwand schließen"
-        text: "Die Rückwand nach unten schieben und die beiden Rändelschrauben wieder eindrehen."
+        text: "Die Rückwand nach unten schieben und die beiden Rändelmuttern wieder aufschrauben."
         duration: 5
         BackPanelScene { phase: "close" }
     }
