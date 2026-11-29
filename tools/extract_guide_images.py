@@ -445,11 +445,6 @@ def scene_tray(doc, page: int, clip) -> tuple[dict[str, Image.Image], dict]:
     }, {}
 
 
-def scene_paper_remove(doc):
-    """Pulling the paper cassette out (user guide p. 24, step 5)."""
-    return scene_tray(doc, 24, (10, 25, 138, 118))
-
-
 def scene_paper_insert(doc):
     """Pushing the paper cassette in (user guide p. 18, step 5)."""
     return scene_tray(doc, 18, (10, 336, 142, 430))
@@ -590,7 +585,6 @@ def scene_power_on(doc):
 SCENES = {
     "power_cable": scene_power_cable,
     "power_on": scene_power_on,
-    "paper_remove": scene_paper_remove,
     "paper_lids": scene_paper_lids,
     "paper_load": scene_paper_load,
     "paper_inner_close": scene_paper_inner_close,
