@@ -55,11 +55,47 @@ FLAP_OUTSIDE = (0.55, 0.67, 0.84)  # drawn for the outside of the flap (not in t
 # Plain pictures: name -> (page, x, y, width, height) in PDF points, trimmed automatically
 PICTURES: dict[str, tuple[int, float, float, float, float]] = {
     "ink_cassette": (16, 4, 115, 124, 84),  # cassette with format label
-    "ink_lock": (17, 282, 42, 122, 116),
 }
 
 
 # ---- vector paths --------------------------------------------------------------------------
+
+# PyMuPDF before 1.26 (Raspberry Pi OS 13: python3-fitz 1.25) converts the guides' CMYK colours
+# to RGB without colour management, newer versions with it. Colours are compared and drawn in
+# the newer values; this table maps the older ones to them (measured on the used pages).
+_OLD_TO_NEW = {
+    (0.0, 0.56, 1.0): (0.0, 0.47, 0.76),
+    (0.0, 0.66, 0.71): (0.0, 0.68, 0.74),
+    (0.0, 0.0, 0.0): (0.14, 0.12, 0.12),
+    (0.25, 0.76, 0.79): (0.17, 0.78, 0.81),
+    (0.3, 0.69, 1.0): (0.27, 0.58, 0.82),
+    (0.3, 0.3, 0.3): (0.43, 0.43, 0.44),
+    (0.49, 0.83, 0.85): (0.49, 0.85, 0.87),
+    (0.6, 0.82, 1.0): (0.58, 0.73, 0.89),
+    (0.6, 0.87, 0.88): (0.61, 0.88, 0.89),
+    (0.6, 0.6, 0.6): (0.66, 0.66, 0.67),
+    (0.7, 0.9, 0.91): (0.71, 0.91, 0.92),
+    (0.7, 0.7, 0.7): (0.74, 0.74, 0.75),
+    (0.8, 0.8, 0.8): (0.82, 0.83, 0.83),
+}
+_OLD_COLOURS = False  # set by detect_colour_conversion()
+
+
+def detect_colour_conversion(doc) -> None:
+    """Find out which colour conversion this PyMuPDF uses: the cover flap on page 16 is
+    (0.6, 0.82, 1.0) with the older, (0.58, 0.73, 0.89) with the newer one."""
+    global _OLD_COLOURS
+    fills = {tuple(round(x, 2) for x in d["fill"]) for d in doc[15].get_drawings() if d.get("fill")}
+    _OLD_COLOURS = (0.6, 0.82, 1.0) in fills
+
+
+def _colour(c):
+    """A colour of a path in the values of newer PyMuPDF versions."""
+    if c is None or not _OLD_COLOURS:
+        return c
+    key = tuple(round(x, 2) for x in c)
+    return _OLD_TO_NEW.get(key, c)
+
 
 def same(a, b, tol=0.02) -> bool:
     return a is not None and b is not None and all(abs(x - y) <= tol for x, y in zip(a, b))
@@ -96,7 +132,8 @@ def drawings_in(page, rect) -> list[dict]:
         # large outlines may have their centre outside; they are clipped to the picture
         framed = any(rect.contains(c["scissor"]) for c in outer)
         if rect.contains(centre(d)) or framed:
-            result.append(dict(d, clip=outer[-1] if outer else None))
+            result.append(dict(d, clip=outer[-1] if outer else None,
+                               fill=_colour(d.get("fill")), color=_colour(d.get("color"))))
     return result
 
 
@@ -580,8 +617,23 @@ def trim(img: Image.Image) -> Image.Image:
 
 
 def picture(doc, page: int, x: float, y: float, w: float, h: float) -> Image.Image:
-    pix = doc[page - 1].get_pixmap(dpi=DPI, clip=pymupdf.Rect(x, y, x + w, y + h))
-    return trim(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
+    """A plain picture, redrawn from its paths (colours as in newer PyMuPDF versions) plus its
+    labels in Helvetica, so that it looks the same with every PyMuPDF version."""
+    src = doc[page - 1]
+    clip = pymupdf.Rect(x, y, x + w, y + h)
+    img = render_paths(src, drawings_in(src, clip), clip, opaque=True).convert("RGBA")
+    tmp = pymupdf.open()
+    out = tmp.new_page(width=src.rect.width, height=src.rect.height)
+    for block in src.get_text("dict", clip=clip)["blocks"]:
+        for line in block.get("lines", []):
+            for span in line["spans"]:
+                c = span["color"]
+                rgb = _colour(((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255))
+                out.insert_text(span["origin"], span["text"], fontname="helv",
+                                fontsize=span["size"], color=rgb)
+    pix = out.get_pixmap(dpi=DPI, clip=clip, alpha=True)
+    text = Image.frombytes("RGBA", (pix.width, pix.height), pix.samples)
+    return trim(Image.alpha_composite(img, text).convert("RGB"))
 
 
 # ---- camera (Canon EOS 1000D user guide, German edition) -----------------------------------
@@ -691,6 +743,8 @@ def main(argv: list[str] | None = None) -> int:
     if doc.page_count != EXPECTED_PAGES:
         print(f"warning: expected {EXPECTED_PAGES} pages, found {doc.page_count}; "
               "regions may not match this edition", file=sys.stderr)
+    pymupdf.TOOLS.set_icc(True)  # colour-managed rendering of the plain pictures, as in newer versions
+    detect_colour_conversion(doc)
     args.out.mkdir(parents=True, exist_ok=True)
     for name, (page, x, y, w, h) in PICTURES.items():
         img = picture(doc, page, x, y, w, h)
