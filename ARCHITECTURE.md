@@ -285,10 +285,12 @@ Durchgängen.
 ## 11. Installation und Betrieb
 
 Ein Installationsskript im Repo (`system/install.sh`) richtet ein frisches Raspberry Pi OS ein:
-Pakete, Benutzerrechte (Gruppe `lpadmin`), Hilfsskript und sudoers-Regel, `ipp-usb`-Sperre,
-CUPS-Warteschlange, `config.txt` (Blitz-Pin), Autostart über das Kiosk-Sitzungsskript (`system/kiosk/photobox-session`) mit
-`Restart=always`, Mauszeiger ausblenden, Bildschirmschoner aus. Als **letzter Schritt** wird der
-Schreibschutz aktiviert.
+Pakete, Hilfsskript und sudoers-Regel (die Standardregel `010_pi-nopasswd` wird entfernt),
+`ipp-usb`-Sperre, CUPS, Polkit-Regel für den Stick, `config.txt` (Blitz-Pin), Kiosk-Sitzung
+(`system/kiosk/photobox-session`, Neustart nach Absturz, Desktop per Esc), Startbild (Plymouth),
+Bildschirmschoner aus, Abbildungen der Anleitungen vom Stick. Den Mauszeiger blendet die Software
+im Vollbild selbst aus. Als **letzter Schritt** wird der Schreibschutz aktiviert. Anleitung:
+`docs/installation.md`.
 
 **Sitzung:** Kiosk ohne Desktop. labwc startet nur die Photobox auf schwarzem Hintergrund, davor
 zeigt Plymouth einen eigenen Startbildschirm. Hält man an einer angeschlossenen Tastatur **Esc

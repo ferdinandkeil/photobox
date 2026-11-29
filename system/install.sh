@@ -86,6 +86,7 @@ install -m 0644 -o "$USER_NAME" -g "$USER_NAME" "$REPO/system/kiosk/labwc-autost
 install -m 0644 -o "$USER_NAME" -g "$USER_NAME" "$REPO/system/kiosk/photobox.desktop" \
     "$USER_HOME/Desktop/photobox.desktop"
 raspi-config nonint do_boot_behaviour B4  # desktop with automatic login of pi
+raspi-config nonint do_blanking 1  # no screen blanking
 
 step "Startbild (Plymouth)"
 THEME=/usr/share/plymouth/themes/photobox
