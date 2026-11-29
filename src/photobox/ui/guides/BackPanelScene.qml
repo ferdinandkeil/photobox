@@ -27,7 +27,7 @@ Sketch {
         model: scene.phase === "unscrew" || scene.phase === "close" ? [0.44, 0.56] : []
         Canvas {
             readonly property bool out: scene.phase === "unscrew"
-            readonly property real r: parent.width * 0.05
+            readonly property real r: parent.width * 0.033  // just around a nut, no overlap
             width: r * 2.8; height: width
             x: back.mapX(modelData) * parent.width - width / 2
             y: back.mapY(back.screwY) * parent.height - height / 2
