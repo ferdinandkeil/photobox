@@ -144,8 +144,9 @@ Die Box kann jetzt alles, was die alte konnte.
   Achtung: `raspi-config` setzt beim Schreibschutz auch `/boot/firmware` in der `fstab` auf `ro`;
   Änderungen an `config.txt` danach nur mit `mount -o remount,rw /boot/firmware`
 - Installation auf einer frisch geflashten Karte nach Anleitung im Repo
-- Dauertest am Gerät: mehrere hundert Durchgänge mit Druck in Stichproben, Stromausfall-Test
-  (Stecker ziehen in verschiedenen Zuständen), Neustart der Software nach erzwungenem Absturz
+- Dauertest am Gerät: 20 Durchgänge, davon 3 mit Druck (`tools/endurance.py`), Stromausfall-Test
+  (Stecker ziehen im Bereit-Zustand), Neustart der Software nach erzwungenem Absturz
+  (Umfang mit dem Nutzer am 29.11.2026 festgelegt)
 - Kiosk-Sitzung ohne Desktop: labwc startet nur die Photobox auf schwarzem Hintergrund
 - Eigener Startbildschirm beim Booten (Plymouth) für einen Übergang ohne Desktop
 - Wechsel zum Desktop: **Esc an einer angeschlossenen Tastatur 3 Sekunden halten**, dabei läuft ein

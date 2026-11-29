@@ -417,6 +417,28 @@ auf dem Startbildschirm, optional dunkler Startbildschirm, neutrale Fehlerseite 
 Stilwahl und Selbstreparatur der `photobox.toml`, echter Fortschritt statt geschätzter Zeit,
 Abbrechen durch Halten. Werkzeug `photobox-style-preview` zeigt die Oberfläche ohne Geräte.
 
+### Phase 7: System (Testkarte, 29.11.2026)
+
+Installation mit `system/install.sh` auf der bisherigen Testkarte (Raspberry Pi OS 13, per
+Imager mit cloud-init eingerichtet).
+
+| Test | Ergebnis |
+| --- | --- |
+| `install.sh --ohne-schreibschutz`, zweimal hintereinander | ok, wiederholbar |
+| sudo ohne Passwort | entfernt; auf trixie steht die Regel in `90-cloud-init-users` (nicht `010_pi-nopasswd`) |
+| Startbild (Plymouth) | ok |
+| Kiosk ohne Desktop | erst nicht: `labwc-pi` führt mit `-m` die Autostart-Dateien zusammen, der Desktop startete mit. Lösung: eigene Sitzung `photobox` mit eigenem labwc-Konfigurationsordner |
+| Desktop per Esc 3 s | ok |
+| Neustart nach Absturz (`kill -9`) | nach 2 s neu gestartet, im Systemprotokoll vermerkt |
+| Dauertest 20 Durchgänge, 3 mit Druck | 20/20 ok, 25–27 s je Durchgang, 39 s mit Druck; 100 Dateien lückenlos und lesbar |
+| Collage-Rand | 2 mm schnitt bis zu 3 mm innerhalb der Perforation ab → 7 mm rundum |
+| Stromausfall im Bereit-Zustand | Neustart direkt in den Kiosk, Stick ohne halbe Dateien (nur Hinweis „nicht sauber ausgehängt“), keine alten Druckaufträge; der CP1300 schaltet sich nicht selbst ein → „Drucker nicht gefunden“ mit Anleitung |
+| Schreibschutz | `overlayroot` aktiv, `/boot/firmware` schreibgeschützt; Fotos und Protokolle weiter auf dem Stick |
+
+Befunde: PyMuPDF 1.25 (Raspberry Pi OS) rechnet die CMYK-Farben der Handbücher anders um als
+2.x; das Extraktionsskript gleicht das aus. Das Desktop-Symbol fragte vor dem Start nach
+(libfm `quick_exec`).
+
 ### Live-Bild in der Oberfläche
 
 Kamera-Vorschau in einer QML-Oberfläche (Qt 5) im Vollbild, horizontal gespiegelt, darüber ein
