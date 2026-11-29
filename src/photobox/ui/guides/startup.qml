@@ -4,6 +4,18 @@ import QtQuick 2.15
 
 Guide {
     Step {
+        title: "Rückwand öffnen: Rändelschrauben lösen"
+        text: "Die beiden Schrauben unten in der Mitte der Rückwand herausdrehen."
+        duration: 4.5
+        BackPanelScene { phase: "unscrew" }
+    }
+    Step {
+        title: "Rückwand nach oben schieben"
+        text: "Die Rückwand ein Stück nach oben schieben, dahinter steht der Drucker."
+        duration: 4.5
+        BackPanelScene { phase: "lift" }
+    }
+    Step {
         title: "Drucker einschalten"
         text: "Die Ein-Taste gedrückt halten, bis „Canon“ auf dem Bildschirm des Druckers erscheint."
         duration: 5
@@ -21,6 +33,12 @@ Guide {
             Layer { image: "screen"; from: 2000; fade: 400 }
             Layer { image: "frame"; from: 2200 }
         }
+    }
+    Step {
+        title: "Rückwand schließen"
+        text: "Die Rückwand nach unten schieben und die beiden Rändelschrauben wieder eindrehen."
+        duration: 5
+        BackPanelScene { phase: "close" }
     }
     Step {
         title: "Papierkassette einsetzen"

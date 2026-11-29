@@ -4,6 +4,18 @@ import QtQuick 2.15
 
 Guide {
     Step {
+        title: "Rückwand öffnen: Rändelschrauben lösen"
+        text: "Die beiden Schrauben unten in der Mitte der Rückwand herausdrehen."
+        duration: 4.5
+        BackPanelScene { phase: "unscrew" }
+    }
+    Step {
+        title: "Rückwand nach oben schieben"
+        text: "Die Rückwand ein Stück nach oben schieben, dahinter steht der Drucker."
+        duration: 4.5
+        BackPanelScene { phase: "lift" }
+    }
+    Step {
         title: "Format der Tintenkassette prüfen"
         text: "Das Formatetikett muss zum Papier passen: Postkarte."
         duration: 4.5
@@ -71,5 +83,11 @@ Guide {
             Flap { from: 90; to: 0 }
             Layer { image: "arrow_close"; from: 250; to: 3400 }
         }
+    }
+    Step {
+        title: "Rückwand schließen"
+        text: "Die Rückwand nach unten schieben und die beiden Rändelschrauben wieder eindrehen."
+        duration: 5
+        BackPanelScene { phase: "close" }
     }
 }
