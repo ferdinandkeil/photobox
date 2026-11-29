@@ -36,8 +36,9 @@ Item {
                 if (stroke) { ctx.strokeStyle = stroke; ctx.stroke() }
             }
             // back wall and floor of the compartment
-            rect(0.16, 0.58, 0.68, 0.24, "#dcdcdc", box.s.line)
-            rect(0.16, 0.79, 0.68, 0.03, "#e2e2e2", box.s.line)
+            // flush with the inner edges of the side rails and the bottom of the panel
+            rect(0.14, 0.58, 0.72, 0.24, "#dcdcdc", box.s.line)
+            rect(0.14, 0.79, 0.72, 0.03, "#e2e2e2", box.s.line)
             // printer on the right (light blue: this is what the operator needs)
             rect(0.57, 0.63, 0.24, 0.13, box.s.part, box.s.dark, 6)
             rect(0.6, 0.65, 0.08, 0.035, "#ffffff", box.s.dark, 3)
@@ -131,8 +132,9 @@ Item {
             var ctx = getContext("2d"), W = width, H = height
             ctx.reset(); ctx.lineWidth = box.lw; ctx.lineJoin = "round"
             ctx.fillStyle = "#f6f6f4"; ctx.strokeStyle = box.s.line
-            ctx.beginPath(); ctx.rect(0.08 * W, 0.06 * H, 0.06 * W, 0.78 * H); ctx.fill(); ctx.stroke()
-            ctx.beginPath(); ctx.rect(0.86 * W, 0.06 * H, 0.06 * W, 0.78 * H); ctx.fill(); ctx.stroke()
+            // flush with the closed panel at the top and the bottom
+            ctx.beginPath(); ctx.rect(0.08 * W, 0.1 * H, 0.06 * W, 0.72 * H); ctx.fill(); ctx.stroke()
+            ctx.beginPath(); ctx.rect(0.86 * W, 0.1 * H, 0.06 * W, 0.72 * H); ctx.fill(); ctx.stroke()
         }
     }
 }

@@ -12,7 +12,7 @@ Guide {
     Step {
         title: "Rückwand nach oben schieben"
         text: "Die Rückwand ein Stück nach oben schieben, dahinter steht der Drucker."
-        duration: 5
+        duration: 4.5
         BackPanelScene { phase: "lift" }
     }
     Step {
