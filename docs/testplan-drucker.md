@@ -62,8 +62,9 @@ erste fertig ist, und darf nicht verloren gehen.
 ## 4. Layout
 
 - [x] Collage mit Testmuster drucken, Beschnitt an allen Kanten messen (siehe Abschnitt 0)
-- [x] Rand der Collage festgelegt: 2 mm rundum (24 px), bewusst über den Papierrand, damit nie
-      schmale weiße Streifen entstehen; je nach Kante gehen 1 bis 4 mm Bild verloren.
+- [x] Rand der Collage festgelegt: 7 mm rundum (83 px), damit nichts innerhalb der Perforation
+      abgeschnitten wird. Der zuerst gewählte Rand von 2 mm (Fotos über den Papierrand) schnitt
+      im Dauertest bis zu 3 mm links und 1 mm rechts ab (29.11.2026).
 
 ## 5. Offen für Phase 7
 

@@ -200,10 +200,10 @@ Schritt 5 muss in der Drucker-Phase für jede Fehlerart am Gerät bestätigt wer
 
 **Layout:** Gedruckt wird randlos mit 300 dpi ohne Skalierung durch CUPS (`ppi=300`). Die Collage
 wird in der nativen Größe mit Überdruck erzeugt (1872 × 1248 px quer) und hält einen
-Rand von 2 mm rundum ein. Gemessener Beschnitt am CP1300: links 6 mm, rechts 4 mm, oben 4 mm,
-unten 3 mm. Der Rand ist bewusst kleiner als der kleinste Beschnitt (Entscheidung des Nutzers):
-Die Fotos laufen an jeder Kante über den Papierrand, sodass Streuung beim Einzug nie schmale
-weiße Streifen erzeugt. Dafür gehen je nach Kante 1 bis 4 mm Bild verloren.
+Rand von 7 mm rundum ein. Gemessener Beschnitt an der Perforation des CP1300: links 6 mm,
+rechts 4 mm, oben 4 mm, unten 3 mm, mit etwa 1 mm Streuung. Mit 7 mm bleibt jedes Foto innerhalb
+der Perforation, unabhängig vom Einzug; dafür ist der weiße Rand ungleich. (Ein Rand von 2 mm,
+bei dem die Fotos über den Papierrand liefen, schnitt bis zu 3 mm Bild ab; geändert 29.11.2026.)
 
 ## 8. Taster, Beleuchtung, Blitz
 
