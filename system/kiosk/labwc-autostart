@@ -1,0 +1,6 @@
+# Photobox kiosk: labwc starts only the photobox on a black background, no desktop.
+# Installed to /etc/photobox/labwc/autostart by system/install.sh (config directory of the
+# kiosk session, see photobox-kiosk). The desktop autostart of Raspberry Pi OS
+# (/etc/xdg/labwc/autostart) is started by photobox-session when Esc is held for 3 s.
+/usr/bin/kanshi &
+/usr/local/bin/photobox-session &

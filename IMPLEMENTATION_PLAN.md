@@ -138,14 +138,15 @@ Die Box kann jetzt alles, was die alte konnte.
 - `system/install.sh`: Pakete, Rechte, Hilfsskript und sudoers, `ipp-usb`-Sperre, CUPS,
   Polkit-Regel für den USB-Stick (`system/polkit/`), `config.txt` mit
   `dtoverlay=pwm,pin=18,func=2` (Hardware-PWM für den Blitz, Pin nach dem Booten „low“),
-  systemd-User-Dienst mit Neustart, Schreibschutz als letzter Schritt. Wiederholbar ausführbar.
+  Kiosk-Sitzungsskript mit Neustart nach Absturz (statt systemd-User-Dienst, Entscheidung 29.11.2026), Schreibschutz als letzter Schritt. Wiederholbar ausführbar.
   Entscheiden: Raspberry Pi OS gibt `pi` uneingeschränktes sudo ohne Passwort
   (`/etc/sudoers.d/010_pi-nopasswd`), das hebelt die eng gefasste Regel für das Hilfsskript aus.
   Achtung: `raspi-config` setzt beim Schreibschutz auch `/boot/firmware` in der `fstab` auf `ro`;
   Änderungen an `config.txt` danach nur mit `mount -o remount,rw /boot/firmware`
 - Installation auf einer frisch geflashten Karte nach Anleitung im Repo
-- Dauertest am Gerät: mehrere hundert Durchgänge mit Druck in Stichproben, Stromausfall-Test
-  (Stecker ziehen in verschiedenen Zuständen), Neustart der Software nach erzwungenem Absturz
+- Dauertest am Gerät: 20 Durchgänge, davon 3 mit Druck (`tools/endurance.py`), Stromausfall-Test
+  (Stecker ziehen im Bereit-Zustand), Neustart der Software nach erzwungenem Absturz
+  (Umfang mit dem Nutzer am 29.11.2026 festgelegt)
 - Kiosk-Sitzung ohne Desktop: labwc startet nur die Photobox auf schwarzem Hintergrund
 - Eigener Startbildschirm beim Booten (Plymouth) für einen Übergang ohne Desktop
 - Wechsel zum Desktop: **Esc an einer angeschlossenen Tastatur 3 Sekunden halten**, dabei läuft ein

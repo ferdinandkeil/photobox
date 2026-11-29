@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "photobox"
-version = "0.1.0"
+version = "1.0.0"
 description = "Software for a photo booth with Raspberry Pi, Canon EOS and SELPHY printer"
 readme = "README.md"
 license = { text = "MIT" }

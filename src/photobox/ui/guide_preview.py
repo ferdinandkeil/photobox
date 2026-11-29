@@ -20,7 +20,7 @@ QML_FILE = Path(__file__).parent / "qml" / "GuidePreview.qml"
 
 
 # Headings of guides that are not shown for an error
-TITLES = {"startup": "Photobox vorbereiten"}
+TITLES = {"startup": "Photobox vorbereiten", "back_panel": "Rückwand öffnen"}
 
 
 def title_for(name: str) -> str:

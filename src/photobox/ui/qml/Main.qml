@@ -30,6 +30,11 @@ Window {
 
         // Keys 1–4 act as the four buttons in the simulation
         Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_Escape && !event.isAutoRepeat) {
+                escHold.start()  // to the desktop, only with a keyboard attached
+                event.accepted = true
+                return
+            }
             if (!root.simulation || event.isAutoRepeat) return
             if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
                 bridge.pressButton(event.key - Qt.Key_0)
@@ -37,6 +42,11 @@ Window {
             }
         }
         Keys.onReleased: function (event) {
+            if (event.key === Qt.Key_Escape && !event.isAutoRepeat) {
+                escHold.stop()
+                event.accepted = true
+                return
+            }
             if (!root.simulation || event.isAutoRepeat) return
             if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
                 bridge.releaseButton(event.key - Qt.Key_0)
@@ -103,6 +113,44 @@ Window {
                 text: bridge.hint
                 color: "white"
                 font.family: root.s.body; font.pixelSize: 32; font.bold: true
+            }
+        }
+    }
+
+    // ---- Esc held for 3 s: leave to the desktop ---------------------------------------
+    Item {
+        id: escHold
+        property real progress: 0
+        function start() { fill.restart() }
+        function stop() { fill.stop(); progress = 0 }
+        NumberAnimation {
+            id: fill
+            target: escHold; property: "progress"
+            from: 0; to: 1; duration: 3000
+            onFinished: bridge.leaveToDesktop()
+        }
+    }
+    Rectangle {
+        visible: escHold.progress > 0
+        anchors.centerIn: parent
+        width: 620; height: 190; radius: 24
+        color: "#ee222222"
+        z: 100
+        Column {
+            anchors.centerIn: parent
+            spacing: 26
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Zum Desktop: Esc gedrückt halten"
+                color: "white"; font.family: root.service.body; font.pixelSize: 34; font.bold: true
+            }
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 480; height: 16; radius: 8; color: "#555"
+                Rectangle {
+                    width: Math.max(16, parent.width * escHold.progress); height: parent.height
+                    radius: 8; color: "#4a9bf0"
+                }
             }
         }
     }

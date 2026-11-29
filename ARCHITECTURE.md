@@ -14,7 +14,7 @@ auf dem PC simulierte. Fehler sind normale Zustände des Ablaufs, jeder mit Anle
 ┌──────────────────────── Raspberry Pi 3 · Raspberry Pi OS 13 (64-bit) · Root schreibgeschützt ─┐
 │                                                                                              │
 │  labwc (Wayland, Autologin)                                                                  │
-│   └─ photobox  (Python 3.13, PyQt5 5.15, Benutzer pi, systemd-User-Dienst mit Neustart)      │
+│   └─ photobox  (Python 3.13, PyQt5 5.15, Benutzer pi, Kiosk-Sitzung mit Neustart)            │
 │        ├─ Oberfläche (QML)                                                                   │
 │        ├─ Ablaufsteuerung (Zustandsautomat)                                                  │
 │        └─ Geräte: Kamera ── libgphoto2 ──────────────── USB ── Canon EOS 1000D               │
@@ -200,10 +200,10 @@ Schritt 5 muss in der Drucker-Phase für jede Fehlerart am Gerät bestätigt wer
 
 **Layout:** Gedruckt wird randlos mit 300 dpi ohne Skalierung durch CUPS (`ppi=300`). Die Collage
 wird in der nativen Größe mit Überdruck erzeugt (1872 × 1248 px quer) und hält einen
-Rand von 2 mm rundum ein. Gemessener Beschnitt am CP1300: links 6 mm, rechts 4 mm, oben 4 mm,
-unten 3 mm. Der Rand ist bewusst kleiner als der kleinste Beschnitt (Entscheidung des Nutzers):
-Die Fotos laufen an jeder Kante über den Papierrand, sodass Streuung beim Einzug nie schmale
-weiße Streifen erzeugt. Dafür gehen je nach Kante 1 bis 4 mm Bild verloren.
+Rand von 7 mm rundum ein. Gemessener Beschnitt an der Perforation des CP1300: links 6 mm,
+rechts 4 mm, oben 4 mm, unten 3 mm, mit etwa 1 mm Streuung. Mit 7 mm bleibt jedes Foto innerhalb
+der Perforation, unabhängig vom Einzug; dafür ist der weiße Rand ungleich. (Ein Rand von 2 mm,
+bei dem die Fotos über den Papierrand liefen, schnitt bis zu 3 mm Bild ab; geändert 29.11.2026.)
 
 ## 8. Taster, Beleuchtung, Blitz
 
@@ -285,10 +285,12 @@ Durchgängen.
 ## 11. Installation und Betrieb
 
 Ein Installationsskript im Repo (`system/install.sh`) richtet ein frisches Raspberry Pi OS ein:
-Pakete, Benutzerrechte (Gruppe `lpadmin`), Hilfsskript und sudoers-Regel, `ipp-usb`-Sperre,
-CUPS-Warteschlange, `config.txt` (Blitz-Pin), Autostart als systemd-User-Dienst mit
-`Restart=always`, Mauszeiger ausblenden, Bildschirmschoner aus. Als **letzter Schritt** wird der
-Schreibschutz aktiviert.
+Pakete, Hilfsskript und sudoers-Regel (die Standardregel `010_pi-nopasswd` wird entfernt),
+`ipp-usb`-Sperre, CUPS, Polkit-Regel für den Stick, `config.txt` (Blitz-Pin), Kiosk-Sitzung
+(`system/kiosk/photobox-session`, Neustart nach Absturz, Desktop per Esc), Startbild (Plymouth),
+Bildschirmschoner aus, Abbildungen der Anleitungen vom Stick. Den Mauszeiger blendet die Software
+im Vollbild selbst aus. Als **letzter Schritt** wird der Schreibschutz aktiviert. Anleitung:
+`docs/installation.md`.
 
 **Sitzung:** Kiosk ohne Desktop. labwc startet nur die Photobox auf schwarzem Hintergrund, davor
 zeigt Plymouth einen eigenen Startbildschirm. Hält man an einer angeschlossenen Tastatur **Esc
@@ -312,7 +314,7 @@ photobox/
 │   │   └── guides/    Anleitungs-Bausteine und Anleitungen
 │   └── app.py         Start, Auswahl real/sim
 ├── assets/            Abbildungen für Anleitungen, Standard-Hintergründe
-├── system/            install.sh, Hilfsskript, sudoers, systemd, ipp-usb-Quirk
+├── system/            install.sh, Hilfsskript, sudoers, Kiosk, Startbild, ipp-usb-Quirk
 ├── tests/
 └── docs/
 ```

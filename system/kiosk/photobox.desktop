@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Photobox starten
+Comment=Startet die Photobox im Vollbild (zurück zum Desktop: Esc 3 s halten)
+Exec=/usr/local/bin/photobox-session
+Icon=camera-photo
+Terminal=false

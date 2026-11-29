@@ -14,9 +14,27 @@ Item {
     property real time: 0  // ms since the step became active
 
     anchors.fill: parent
+    // start from the beginning at once: otherwise the step shows its final state of the last
+    // run for a moment when it comes back
+    onActiveChanged: if (active) time = 0
+
     opacity: active ? 1 : 0
-    visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutQuad } }
+    // Steps stay "visible" at opacity 0, so that their drawings (Canvas) are painted before
+    // the step fades in; otherwise layers appeared one after the other for a moment.
+    // Opacity applies to every layer on its own: while cross-fading, a front layer (the back
+    // panel, a printer's front) would turn translucent and show what lies behind it. During
+    // the fade the step is therefore rendered as one picture first.
+    layer.enabled: opacity > 0 && opacity < 1
+
+    // The new step fades in on top of the old one, which disappears only afterwards: two half
+    // transparent pictures on top of each other would look pale in the middle of the fade.
+    z: active ? 1 : 0
+    Behavior on opacity {
+        SequentialAnimation {
+            PauseAnimation { duration: step.active ? 0 : 900 }
+            NumberAnimation { duration: step.active ? 900 : 0; easing.type: Easing.InOutQuad }
+        }
+    }
 
     NumberAnimation on time {
         running: step.active
