@@ -27,10 +27,10 @@ Sketch {
         model: scene.phase === "unscrew" || scene.phase === "close" ? [0.44, 0.56] : []
         Canvas {
             readonly property bool out: scene.phase === "unscrew"
-            readonly property real r: parent.width * 0.033  // just around a nut, no overlap
+            readonly property real r: parent.width * 0.0363  // around a nut, no overlap
             width: r * 2.8; height: width
             x: back.mapX(modelData) * parent.width - width / 2
-            y: back.mapY(back.screwY) * parent.height - height / 2
+            y: (back.mapY(back.screwY) - 0.012) * parent.height - height / 2  // a little above the nut
             opacity: out ? Math.max(0, Math.min(1, (scene.t - 500) / 400, (3400 - scene.t) / 400))
                          : Math.max(0, Math.min(1, (scene.t - 2200) / 300, (4600 - scene.t) / 300))
             onWidthChanged: requestPaint()
