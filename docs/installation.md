@@ -35,6 +35,31 @@ das Passwort von `pi`, das im Imager gesetzt wurde.
 
 Nach dem Neustart zeigt die Box das Startbild und dann die Einschalt-Checkliste.
 
+## Alternativ: Karte am PC vorbereiten (ohne SSH)
+
+Die Karte wird am PC fertig vorbereitet; der Pi installiert sich beim ersten Start selbst.
+Er braucht dabei Netz (Kabel oder das im Imager eingetragene WLAN), aber keine Tastatur und
+kein SSH. Am PC wird nur Python 3 und eine Kopie dieses Repos gebraucht.
+
+1. Karte mit dem Raspberry Pi Imager schreiben (wie oben: Benutzer `pi` **mit Passwort**,
+   Netzwerk einstellen)
+2. Karte wieder einstecken; die Boot-Partition `bootfs` erscheint als Laufwerk
+3. Im Repo:
+
+   ```sh
+   python3 tools/prepare_card.py <bootfs> \
+       --printer-pdf SELPHY_CP1300_Printer_User_Guide_DE.pdf \
+       --camera-pdf CUG_EOS1000D_DE_Flat.pdf
+   ```
+
+   `<bootfs>` ist z. B. `E:\` (Windows), `/Volumes/bootfs` (macOS) oder
+   `/media/<benutzer>/bootfs` (Linux). Die Handbücher sind optional.
+4. Karte auswerfen, in den Pi stecken, Strom an. Die Installation dauert etwa 15–20 Minuten,
+   danach startet der Pi neu und zeigt die Photobox.
+
+Das Protokoll der Installation steht in `photobox-installation.log` auf der Boot-Partition und
+lässt sich am PC lesen.
+
 ## Bedienung für Betreuer
 
 - **Zum Desktop:** Tastatur anstecken, **Esc 3 Sekunden halten** (ein Balken läuft ab). Die
