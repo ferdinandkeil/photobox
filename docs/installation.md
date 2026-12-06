@@ -67,6 +67,21 @@ lässt sich am PC lesen.
   „Photobox starten“ auf dem Desktop
 - **Einstellungen:** `photobox.toml` auf dem Stick (die Box legt beim ersten Start eine
   kommentierte Vorlage an), z. B. Stil und Countdown
+- **Eigener Hintergrund und Motiv für die Collage:** Bilddateien (JPG oder PNG) auf den Stick
+  kopieren und in `photobox.toml` eintragen:
+
+  ```toml
+  [collage]
+  background = "hintergrund.jpg"   # füllt das Blatt hinter den Fotos
+  motif = "motiv.png"              # ersetzt ein Foto, z. B. Namen und Datum
+  motif_position = 1               # 1 oben links, 2 oben rechts, 3 unten links, 4 unten rechts
+  ```
+
+  Mit Motiv macht die Box 3 Fotos statt 4. Das Motiv wird nie beschnitten; ein Seitenverhältnis
+  von etwa 8 : 5 (z. B. 840 × 530 Pixel oder größer) füllt seine Kachel ganz. Der Hintergrund
+  wird auf das Blatt (3 : 2, 1872 × 1248 Pixel) zugeschnitten; am Papierrand fallen einige
+  Millimeter weg. Ein PNG mit transparenten Stellen lässt den Hintergrund durchscheinen. Die
+  Box liest beide Bilder beim Start; nach einer Änderung also neu starten.
 - **Protokolle:** Ordner `photobox-log` auf dem Stick
 
 ## Aktualisieren

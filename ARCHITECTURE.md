@@ -205,6 +205,16 @@ rechts 4 mm, oben 4 mm, unten 3 mm, mit etwa 1 mm Streuung. Mit 7 mm bleibt jede
 der Perforation, unabhängig vom Einzug; dafür ist der weiße Rand ungleich. (Ein Rand von 2 mm,
 bei dem die Fotos über den Papierrand liefen, schnitt bis zu 3 mm Bild ab; geändert 29.11.2026.)
 
+**Hintergrund und Motiv (Phase 8):** In `[collage]` der `photobox.toml` lassen sich zwei Dateien
+vom Stick nennen (JPG oder PNG). Der **Hintergrund** füllt das ganze Blatt hinter den Fotos
+(zugeschnitten auf das Seitenverhältnis, also bis an den Papierrand) und ist im Rand und in den
+Zwischenräumen sichtbar. Das **Motiv** (z. B. Namen und Datum) ersetzt eine Kachel
+(`motif_position` 1–4 in Lesereihenfolge, Standard 1 = oben links). Es wird ganz gezeigt, nie
+beschnitten, und in der Kachel zentriert; drumherum und durch transparente Stellen eines PNG ist
+der Hintergrund zu sehen. Mit Motiv macht die Box ein Foto weniger (höchstens 3). Beide Bilder
+werden beim Start einmal geladen (`load_design`); fehlt eine Datei oder ist sie unlesbar, steht
+das im Protokoll und die Collage entsteht ohne sie. Pfade außerhalb des Sticks werden abgelehnt.
+
 ## 8. Taster, Beleuchtung, Blitz
 
 | Element | GPIO | Rolle im neuen Ablauf |
@@ -251,9 +261,9 @@ DCIM/100PHOTO/PBOX0001.JPG   Einzelbild 1
   Stromausfall keine halben Bilder entstehen.
 
 **Konfiguration:** Alle Werte haben eingebaute Standardwerte. Optional liegt auf dem Stick
-`photobox.toml`, das einzelne Werte überschreibt (Zeiten, Kamera-Einstellungen, Collage-Layout,
-Hintergrundbild). Ungültige Werte werden protokolliert und durch den Standardwert ersetzt. Die
-Box startet immer. Hintergrundbilder können ebenfalls auf dem Stick liegen.
+`photobox.toml`, das einzelne Werte überschreibt (Zeiten, Kamera-Einstellungen, Hintergrund
+und Motiv der Collage). Ungültige Werte werden protokolliert und durch den Standardwert ersetzt. Die
+Box startet immer. Hintergrund und Motiv liegen als Bilddateien ebenfalls auf dem Stick.
 
 **Protokolle:** Jede Zeile trägt eine Startnummer und die Zeit seit dem Start (monoton), keine Uhrzeit.
 Sie gehen an journald (im Arbeitsspeicher, weil das System schreibgeschützt ist) und, wenn ein
