@@ -20,6 +20,8 @@ BACKUP_SUFFIX = ".fehlerhaft"
 
 # Styles of the user interface (ui/qml/styles); names without umlauts, easy to type anywhere
 STYLES = ("standard", "disco", "hochzeit", "geburtstag", "rocknroll", "weihnachten")
+# Value of [collage] background / motif for the built-in artwork of the chosen style
+THEME_ARTWORK = "stil"
 
 
 @dataclass(frozen=True)
@@ -60,9 +62,21 @@ class FlashConfig:
 
 
 @dataclass(frozen=True)
+class CollageConfig:
+    """Optional background and motif of the collage: file names relative to the stick
+    (JPG, PNG or SVG), or THEME_ARTWORK for the artwork of the chosen style."""
+
+    background: str = ""  # fills the print behind the photos; empty = white
+    motif: str = ""  # takes one tile instead of a photo; empty = photos only
+    motif_position: int = 1  # tile of the motif in reading order (1 = top left)
+    motif_text: str = ""  # text in the motif's text field, "|" = new line; empty = its default
+
+
+@dataclass(frozen=True)
 class Config:
     ui: UiConfig = field(default_factory=UiConfig)
     flow: FlowConfig = field(default_factory=FlowConfig)
+    collage: CollageConfig = field(default_factory=CollageConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
     flash: FlashConfig = field(default_factory=FlashConfig)
 
@@ -73,6 +87,7 @@ _RANGES: dict[tuple[str, str], tuple[float, float]] = {
     ("flow", "countdown_first"): (1, 30),
     ("flow", "countdown_next"): (1, 30),
     ("flow", "result_display"): (5, 600),
+    ("collage", "motif_position"): (1, 4),
     ("flash", "idle"): (0.0, 1.0),
     ("flash", "preview"): (0.0, 1.0),
     ("flash", "capture"): (0.0, 1.0),
@@ -95,6 +110,14 @@ _COMMENTS: dict[str, str] = {
     "flow.countdown_next": "Countdown vor den weiteren Fotos (1 bis 30)",
     "flow.result_display": "So lange bleibt das Ergebnis stehen (5 bis 600)",
     "flow.printing_enabled": "Drucken anbieten: true oder false",
+    "collage": ("Collage: Bilder vom Stick (JPG, PNG oder SVG, Dateiname in Anführungszeichen) "
+                f'oder "{THEME_ARTWORK}" für die Bilder des gewählten Stils'),
+    "collage.background": 'Hintergrund hinter den Fotos, z. B. "hintergrund.jpg" (leer: weiß)',
+    "collage.motif": ('Motiv anstelle eines Fotos, z. B. "motiv.png" (leer: kein Motiv). '
+                      "Mit Motiv macht die Box ein Foto weniger, höchstens 3"),
+    "collage.motif_position": "Platz des Motivs: 1 oben links, 2 oben rechts, 3 unten links, 4 unten rechts",
+    "collage.motif_text": ('Text im Motiv, | für eine neue Zeile, z. B. "Anna & Ben|12.06.2027" '
+                           "(leer: Text des Stils)"),
     "camera": "Kamera (Werte wie in gphoto2, nur für Fortgeschrittene)",
     "camera.whitebalance": "Weißabgleich",
     "camera.imageformat": "Bildformat",

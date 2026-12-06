@@ -10,6 +10,9 @@ dependencies:
   - python=3.13
   - pyqt=5.15
   - pillow>=11
+  - librsvg  # collage artwork (Pi: gir1.2-rsvg-2.0)
+  - pygobject  # Pi: python3-gi, python3-gi-cairo
+  - pycairo  # Pi: python3-cairo
   - pytest
   - pip
   - pip:

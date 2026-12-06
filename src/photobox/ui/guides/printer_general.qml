@@ -4,19 +4,9 @@ import QtQuick 2.15
 Guide {
     Step {
         title: "Papierkassette prüfen"
-        text: "Sie muss Papier enthalten und ganz in das Fach geschoben sein."
+        text: "Sie muss Papier enthalten und durch den Schlitz in der Seitenwand ganz eingeschoben sein."
         duration: 4.5
-        Scene {
-            name: "paper_insert"
-            Layer { image: "printer" }
-            Slide {
-                image: "tray"
-                axis: [0.82, -0.57]
-                keys: [[0, 0.3], [500, 0.3], [2000, 0]]
-            }
-            Layer { image: "front" }
-            Layer { image: "arrow"; from: 300; to: 2800 }
-        }
+        SideWallScene {}
     }
     Step {
         title: "Tintenkassette prüfen"

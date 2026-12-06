@@ -64,14 +64,16 @@ class QtScheduler(Scheduler):
 class ThreadAssembler(Assembler):
     """Builds the collage on a worker thread so the user interface stays responsive."""
 
-    def __init__(self, sink: EventSink):
+    def __init__(self, sink: EventSink, design: collage.Design = collage.Design()):
         self._sink = sink
+        self._design = design
 
     def assemble(self, images: list[bytes]) -> None:
         def work():
             try:
                 self._sink(AssemblyDone(collage.compose(
-                    images, progress=lambda done, total: self._sink(Progress(done, total)))))
+                    images, progress=lambda done, total: self._sink(Progress(done, total)),
+                    design=self._design)))
             except Exception as exc:  # report every failure as an event, never lose it
                 log.exception("collage failed")
                 self._sink(AssemblyFailed(str(exc)))

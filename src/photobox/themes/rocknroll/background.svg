@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1872" height="1248" viewBox="0 0 1872 1248">
+  <!-- Photobox, style "rocknroll": cream ground with small black and red stars -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f0e1"/>
+      <stop offset="1" stop-color="#eee2c8"/>
+    </linearGradient>
+    <path id="star" d="M0 -9 L2.6 -2.8 L9 -2.8 L3.9 1.4 L5.6 8.4 L0 4.4 L-5.6 8.4 L-3.9 1.4 L-9 -2.8 L-2.6 -2.8 Z"/>
+    <pattern id="stars" width="90" height="90" patternUnits="userSpaceOnUse">
+      <use xlink:href="#star" transform="translate(20 22)" fill="#1a1a1a" fill-opacity="0.3"/>
+      <use xlink:href="#star" transform="translate(65 67) scale(0.8)" fill="#c8102e" fill-opacity="0.45"/>
+      <circle cx="66" cy="18" r="2.4" fill="#1a1a1a" fill-opacity="0.25"/>
+      <circle cx="22" cy="68" r="2.4" fill="#1a1a1a" fill-opacity="0.25"/>
+    </pattern>
+  </defs>
+  <rect width="1872" height="1248" fill="url(#ground)"/>
+  <rect width="1872" height="1248" fill="url(#stars)"/>
+</svg>

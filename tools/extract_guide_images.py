@@ -428,31 +428,11 @@ def scene_ink_remove(doc) -> tuple[dict[str, Image.Image], dict]:
     return layers, {}
 
 
-def scene_tray(doc, page: int, clip) -> tuple[dict[str, Image.Image], dict]:
-    """Paper cassette moving in or out of the printer: printer, cassette, front, arrow.
-    "front" are the printer parts the guide paints after the cassette: they hide it."""
-    pg = doc[page - 1]
-    paths = drawings_in(pg, clip)
-    tray = part(paths)
-    arrow = [d for d in paths if is_arrow(d)]
-    printer = [d for d in paths if d not in tray and d not in arrow]
-    first = min(d["seqno"] for d in tray)
-    return {
-        "printer": render_paths(pg, printer, clip, opaque=True),
-        "tray": render_paths(pg, tray, clip),
-        "front": render_paths(pg, [d for d in printer if d["seqno"] > first], clip),
-        "arrow": render_paths(pg, arrow, clip),
-    }, {}
-
-
-def scene_paper_remove(doc):
-    """Pulling the paper cassette out (user guide p. 24, step 5)."""
-    return scene_tray(doc, 24, (10, 25, 138, 118))
-
-
 def scene_paper_insert(doc):
-    """Pushing the paper cassette in (user guide p. 18, step 5)."""
-    return scene_tray(doc, 18, (10, 336, 142, 430))
+    """The paper cassette alone (user guide p. 18, step 5): the guides draw the side wall of
+    the box around it themselves (SideWallScene)."""
+    page, clip = doc[17], (10, 336, 142, 430)
+    return {"tray": render_paths(page, part(drawings_in(page, clip)), clip)}, {}
 
 
 def scene_paper_lids(doc):
@@ -520,29 +500,6 @@ def scene_paper_inner_close(doc):
     }, {}
 
 
-def scene_paper_cover(doc):
-    """Opening the cover of the paper cassette compartment (user guide p. 18, step 4)."""
-    page = doc[17]
-    clip = (22, 238, 142, 336)
-    paths = drawings_in(page, clip)
-    cover = part(paths)
-    body = next(d for d in cover if is_fill(d, PART_BLUE))
-    # small blue parts (hinge pins) move with the cover
-    cover += [d for d in paths if is_fill(d, PART_BLUE) and d not in cover]
-    arrow = [d for d in paths if is_arrow(d)]
-    printer = [d for d in paths if d not in cover and d not in arrow]
-
-    def outside(d):
-        return dict(d, fill=FLAP_OUTSIDE)
-
-    return {
-        "printer": render_paths(page, printer, clip, opaque=True),
-        "flap_inside": render_paths(page, cover, clip),
-        "flap_outside": render_paths(page, [body], clip, recolour=outside),
-        "arrow": render_paths(page, arrow, clip),
-    }, hinge_geometry(body, clip)
-
-
 def scene_split(doc, page: int, clip, **layers: Callable[[dict], bool]):
     """A picture split by colour: one layer per predicate, the rest as opaque "base"."""
     pg = doc[page - 1]
@@ -590,11 +547,9 @@ def scene_power_on(doc):
 SCENES = {
     "power_cable": scene_power_cable,
     "power_on": scene_power_on,
-    "paper_remove": scene_paper_remove,
     "paper_lids": scene_paper_lids,
     "paper_load": scene_paper_load,
     "paper_inner_close": scene_paper_inner_close,
-    "paper_cover": scene_paper_cover,
     "paper_insert": scene_paper_insert,
     "ink_remove": scene_ink_remove,
     "ink_flap": scene_ink_flap,

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1872" height="1248" viewBox="0 0 1872 1248">
+  <!-- Photobox, style "geburtstag": white to pale pink with light confetti -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#fff1f6"/>
+    </linearGradient>
+    <pattern id="confetti" width="120" height="120" patternUnits="userSpaceOnUse">
+      <rect x="14" y="16" width="12" height="5" rx="2" fill="#ff5d8f" fill-opacity="0.55" transform="rotate(30 20 18)"/>
+      <rect x="74" y="34" width="12" height="5" rx="2" fill="#7b5cff" fill-opacity="0.45" transform="rotate(-25 80 36)"/>
+      <rect x="40" y="88" width="12" height="5" rx="2" fill="#ffc93c" fill-opacity="0.7" transform="rotate(60 46 90)"/>
+      <rect x="96" y="96" width="12" height="5" rx="2" fill="#2ec4b6" fill-opacity="0.5" transform="rotate(10 102 98)"/>
+      <circle cx="58" cy="54" r="3.4" fill="#ff5d8f" fill-opacity="0.45"/>
+      <circle cx="104" cy="6" r="3" fill="#ffc93c" fill-opacity="0.7"/>
+      <circle cx="10" cy="70" r="3" fill="#7b5cff" fill-opacity="0.4"/>
+    </pattern>
+  </defs>
+  <rect width="1872" height="1248" fill="url(#ground)"/>
+  <rect width="1872" height="1248" fill="url(#confetti)"/>
+</svg>

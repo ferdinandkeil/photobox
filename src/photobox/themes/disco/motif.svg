@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="841" height="529" viewBox="0 0 841 529">
+  <!-- Photobox, style "disco": 70s stripes and a disco ball; the text goes into #text -->
+  <defs>
+    <radialGradient id="ball" cx="0.38" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#c9ccd6"/>
+      <stop offset="1" stop-color="#7d8291"/>
+    </radialGradient>
+    <clipPath id="ballClip"><circle cx="0" cy="0" r="78"/></clipPath>
+  </defs>
+  <rect width="841" height="529" fill="#fff6e6"/>
+  <rect x="4" y="4" width="833" height="521" fill="none" stroke="#f07f1d" stroke-width="8"/>
+  <!-- stripes in the lower left corner -->
+  <g fill="none" stroke-width="22">
+    <path d="M-20 400 Q160 400 200 560" stroke="#4a2511"/>
+    <path d="M-20 430 Q140 430 172 560" stroke="#a0522d"/>
+    <path d="M-20 460 Q120 460 144 560" stroke="#f07f1d"/>
+    <path d="M-20 490 Q100 490 116 560" stroke="#f9c74f"/>
+  </g>
+  <!-- disco ball on a string, top right -->
+  <line x1="720" y1="0" x2="720" y2="34" stroke="#4a2511" stroke-width="4"/>
+  <g transform="translate(720 112)">
+    <circle r="78" fill="url(#ball)"/>
+    <g clip-path="url(#ballClip)" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2.5" fill="none">
+      <ellipse rx="78" ry="26"/><ellipse rx="78" ry="54"/><line x1="-80" x2="80"/>
+      <ellipse rx="26" ry="78"/><ellipse rx="54" ry="78"/><line y1="-80" y2="80"/>
+    </g>
+    <path d="M-30 -44 Q-30 -34 -20 -34 Q-30 -34 -30 -24 Q-30 -34 -40 -34 Q-30 -34 -30 -44 Z" fill="#ffffff"/>
+  </g>
+  <g fill="#f07f1d">
+    <path d="M600 70 Q600 84 614 84 Q600 84 600 98 Q600 84 586 84 Q600 84 600 70 Z"/>
+    <path d="M810 210 Q810 222 822 222 Q810 222 810 234 Q810 222 798 222 Q810 222 810 210 Z" fill="#e85d75"/>
+    <path d="M90 80 Q90 96 106 96 Q90 96 90 112 Q90 96 74 96 Q90 96 90 80 Z" fill="#f9c74f"/>
+  </g>
+  <rect id="text" x="110" y="200" width="620" height="200" fill="none"
+        data-font="Shrikhand-Regular.ttf" data-color="#4a2511" data-text="Disco-Fieber!"/>
+</svg>

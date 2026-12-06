@@ -4,6 +4,7 @@
 #
 #   sudo system/install.sh                    # complete installation, read-only root at the end
 #   sudo system/install.sh --ohne-schreibschutz   # e.g. while developing
+#   sudo system/install.sh --handbuecher DIR      # user guides in DIR instead of on the stick
 #
 # The guide illustrations are made from the Canon user guides if they lie on the USB stick
 # (SELPHY_CP1300_Printer_User_Guide_DE.pdf, CUG_EOS1000D_DE_Flat.pdf); otherwise the guides
@@ -15,11 +16,14 @@ USER_NAME=pi
 USER_HOME=/home/$USER_NAME
 BOOT=/boot/firmware
 READONLY=1
-for arg in "$@"; do
-    case $arg in
+GUIDE_DIR=""  # where the user guides lie, besides the USB stick (/media)
+while [ $# -gt 0 ]; do
+    case $1 in
         --ohne-schreibschutz) READONLY=0 ;;
-        *) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
+        --handbuecher) GUIDE_DIR=${2:-}; shift ;;
+        *) echo "Unbekannte Option: $1" >&2; exit 2 ;;
     esac
+    shift
 done
 
 step() { echo; echo "==> $*"; }
@@ -44,6 +48,7 @@ apt-get update
 apt-get install -y --no-install-recommends \
     python3-pyqt5 python3-pyqt5.qtquick qml-module-qtquick2 qml-module-qtquick-window2 \
     python3-gphoto2 python3-cups python3-gpiozero python3-lgpio python3-pil python3-fitz \
+    python3-gi python3-gi-cairo python3-cairo gir1.2-rsvg-2.0 \
     cups printer-driver-gutenprint ipp-usb udisks2 plymouth plymouth-themes kanshi git
 
 step "Programm einrichten ($REPO)"
@@ -129,8 +134,10 @@ plymouth-set-default-theme photobox
 update-initramfs -u
 
 step "Anleitungen: Abbildungen aus den Canon-Handbüchern"
-PRINTER_PDF=$(find /media -maxdepth 3 -name 'SELPHY_CP1300_Printer_User_Guide_DE.pdf' 2>/dev/null | head -n 1 || true)
-CAMERA_PDF=$(find /media -maxdepth 3 -name 'CUG_EOS1000D_DE_Flat.pdf' 2>/dev/null | head -n 1 || true)
+# shellcheck disable=SC2086  # GUIDE_DIR may be empty
+PRINTER_PDF=$(find $GUIDE_DIR /media -maxdepth 3 -name 'SELPHY_CP1300_Printer_User_Guide_DE.pdf' 2>/dev/null | head -n 1 || true)
+# shellcheck disable=SC2086
+CAMERA_PDF=$(find $GUIDE_DIR /media -maxdepth 3 -name 'CUG_EOS1000D_DE_Flat.pdf' 2>/dev/null | head -n 1 || true)
 if [ -n "$PRINTER_PDF" ]; then
     args=("$PRINTER_PDF")
     [ -n "$CAMERA_PDF" ] && args+=(--camera "$CAMERA_PDF")

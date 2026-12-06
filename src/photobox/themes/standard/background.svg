@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1872" height="1248" viewBox="0 0 1872 1248">
+  <!-- Photobox, style "standard": warm light ground with fine blue dots -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f4ee"/>
+      <stop offset="1" stop-color="#ece6db"/>
+    </linearGradient>
+    <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="3.2" fill="#1a73c8" fill-opacity="0.22"/>
+      <circle cx="27" cy="27" r="3.2" fill="#1a73c8" fill-opacity="0.22"/>
+    </pattern>
+  </defs>
+  <rect width="1872" height="1248" fill="url(#ground)"/>
+  <rect width="1872" height="1248" fill="url(#dots)"/>
+</svg>

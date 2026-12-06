@@ -42,19 +42,9 @@ Guide {
     }
     Step {
         title: "Papierkassette einsetzen"
-        text: "Mit Papier, ganz in das Fach geschoben. Die äußere Abdeckung bleibt offen."
+        text: "Mit Papier durch den Schlitz in der Seitenwand ganz einschieben. Die äußere Abdeckung bleibt offen."
         duration: 4.5
-        Scene {
-            name: "paper_insert"
-            Layer { image: "printer" }
-            Slide {
-                image: "tray"
-                axis: [0.82, -0.57]
-                keys: [[0, 0.3], [500, 0.3], [2000, 0]]
-            }
-            Layer { image: "front" }
-            Layer { image: "arrow"; from: 300; to: 2800 }
-        }
+        SideWallScene {}
     }
     Step {
         title: "Objektivdeckel abnehmen"

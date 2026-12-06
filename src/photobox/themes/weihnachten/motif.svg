@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="841" height="529" viewBox="0 0 841 529">
+  <!-- Photobox, style "weihnachten": fir branch with baubles and stars; the text goes into #text -->
+  <defs>
+    <g id="needles" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M0 0 h64" stroke="#5b4426" stroke-width="3"/>
+      <path d="M0 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M0 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M7 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M7 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M14 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M14 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M21 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M21 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M28 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M28 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M35 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M35 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M42 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M42 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M49 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M49 0 l18.0 12.6" stroke="#2e8b57"/>
+      <path d="M56 0 l18.0 -12.6" stroke="#1f6f43"/>
+      <path d="M56 0 l18.0 12.6" stroke="#2e8b57"/>
+    </g>
+    <radialGradient id="bauble" cx="0.35" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#e5535c"/>
+      <stop offset="1" stop-color="#8c1820"/>
+    </radialGradient>
+    <path id="star" d="M0 -20 L6 -6 L20 -6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-20 -6 L-6 -6 Z"/>
+  </defs>
+  <rect width="841" height="529" fill="#fbfaf6"/>
+  <rect x="4" y="4" width="833" height="521" fill="none" stroke="#b3202a" stroke-width="8"/>
+  <!-- branch along the top -->
+  <path d="M-10 52 C200 80 640 80 851 52" fill="none" stroke="#6b4f2a" stroke-width="6"/>
+  <g>
+    <use xlink:href="#needles" transform="translate(-10 51) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(-10 51) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(-10 51) rotate(105)"/>
+    <use xlink:href="#needles" transform="translate(54 59) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(54 59) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(54 59) rotate(75)"/>
+    <use xlink:href="#needles" transform="translate(118 66) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(118 66) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(118 66) rotate(105)"/>
+    <use xlink:href="#needles" transform="translate(182 71) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(182 71) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(182 71) rotate(75)"/>
+    <use xlink:href="#needles" transform="translate(246 75) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(246 75) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(246 75) rotate(105)"/>
+    <use xlink:href="#needles" transform="translate(310 78) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(310 78) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(310 78) rotate(75)"/>
+    <use xlink:href="#needles" transform="translate(374 80) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(374 80) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(374 80) rotate(105)"/>
+    <use xlink:href="#needles" transform="translate(438 80) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(438 80) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(438 80) rotate(75)"/>
+    <use xlink:href="#needles" transform="translate(502 79) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(502 79) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(502 79) rotate(105)"/>
+    <use xlink:href="#needles" transform="translate(566 77) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(566 77) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(566 77) rotate(75)"/>
+    <use xlink:href="#needles" transform="translate(630 73) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(630 73) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(630 73) rotate(105)"/>
+    <use xlink:href="#needles" transform="translate(694 68) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(694 68) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(694 68) rotate(75)"/>
+    <use xlink:href="#needles" transform="translate(758 62) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(758 62) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(758 62) rotate(105)"/>
+    <use xlink:href="#needles" transform="translate(822 54) rotate(35)"/>
+    <use xlink:href="#needles" transform="translate(822 54) rotate(145)"/>
+    <use xlink:href="#needles" transform="translate(822 54) rotate(75)"/>
+  </g>
+  <g>
+    <line x1="210" y1="80" x2="210" y2="112" stroke="#c9a227" stroke-width="2"/>
+    <circle cx="210" cy="136" r="24" fill="url(#bauble)"/>
+    <line x1="631" y1="80" x2="631" y2="104" stroke="#c9a227" stroke-width="2"/>
+    <circle cx="631" cy="126" r="22" fill="url(#bauble)"/>
+    <line x1="420" y1="84" x2="420" y2="98" stroke="#c9a227" stroke-width="2"/>
+    <circle cx="420" cy="116" r="18" fill="#c9a227"/>
+  </g>
+  <use xlink:href="#star" transform="translate(80 440)" fill="#c9a227"/>
+  <use xlink:href="#star" transform="translate(761 440)" fill="#c9a227"/>
+  <use xlink:href="#star" transform="translate(130 470) scale(0.55)" fill="#b3202a"/>
+  <use xlink:href="#star" transform="translate(711 470) scale(0.55)" fill="#b3202a"/>
+  <rect id="text" x="90" y="170" width="661" height="250" fill="none"
+        data-font="MountainsofChristmas-Bold.ttf" data-color="#1f3d2b" data-text="Frohe|Weihnachten!"/>
+</svg>

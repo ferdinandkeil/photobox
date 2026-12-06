@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="841" height="529" viewBox="0 0 841 529">
+  <!-- Photobox, style "rocknroll": record and lightning bolt; the text goes into #text -->
+  <defs>
+    <path id="star" d="M0 -22 L6.4 -7 L22 -7 L9.5 3.4 L13.7 20.6 L0 10.8 L-13.7 20.6 L-9.5 3.4 L-22 -7 L-6.4 -7 Z"/>
+  </defs>
+  <rect width="841" height="529" fill="#f7f0e1"/>
+  <rect x="4" y="4" width="833" height="521" fill="none" stroke="#1a1a1a" stroke-width="8"/>
+  <!-- record, partly outside the card at the bottom right -->
+  <g transform="translate(745 440)">
+    <circle r="150" fill="#1a1a1a"/>
+    <g fill="none" stroke="#3a3a3a" stroke-width="2">
+      <circle r="132"/><circle r="116"/><circle r="100"/><circle r="84"/><circle r="68"/>
+    </g>
+    <circle r="46" fill="#c8102e"/>
+    <circle r="6" fill="#f7f0e1"/>
+    <path d="M-60 -110 A126 126 0 0 1 40 -120" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <!-- lightning bolt, top left -->
+  <path d="M96 40 L150 40 L124 96 L162 96 L88 196 L108 120 L70 120 Z" fill="#c8102e" stroke="#1a1a1a" stroke-width="5" stroke-linejoin="round"/>
+  <use xlink:href="#star" transform="translate(220 70)" fill="#1a1a1a"/>
+  <use xlink:href="#star" transform="translate(58 420) scale(0.7)" fill="#c8102e"/>
+  <rect x="4" y="4" width="833" height="521" fill="none" stroke="#1a1a1a" stroke-width="8"/>
+  <rect id="text" x="110" y="150" width="520" height="230" fill="none"
+        data-font="Lobster-Regular.ttf" data-color="#1a1a1a" data-text="Rock'n'Roll!"/>
+</svg>

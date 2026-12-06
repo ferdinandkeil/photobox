@@ -160,6 +160,8 @@ Die Box kann jetzt alles, was die alte konnte.
 
 **Ziel:** Die Kann-Wünsche aus `docs/ziele.md`.
 
+- Installation ohne SSH: Karte am PC vorbereiten (`tools/prepare_card.py`), der Pi installiert
+  sich beim ersten Start selbst (cloud-init, braucht Netz) (gewünscht 29.11.2026)
 - Hintergrundbild für die Collage und Ersetzen eines der vier Fotos durch ein Motiv (vom Stick)
 - Weitere Wünsche, die bis dahin entstehen
 

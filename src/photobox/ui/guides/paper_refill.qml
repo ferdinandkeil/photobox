@@ -1,25 +1,14 @@
 // Guide: refill paper (SELPHY CP1300, user guide p. 17-18 and 24). The cassette can be taken
-// out while the printer is on; afterwards it continues printing by itself.
+// out while the printer is on; afterwards it continues printing by itself. In the box the
+// cassette goes through a slot in the side wall (SideWallScene).
 import QtQuick 2.15
 
 Guide {
     Step {
         title: "Papierkassette herausziehen"
-        text: "Die Kassette gerade aus dem Drucker ziehen. Der Drucker bleibt eingeschaltet."
+        text: "Die Kassette gerade aus dem Schlitz in der Seitenwand ziehen. Der Drucker bleibt eingeschaltet."
         duration: 4.5
-        Scene {
-            name: "paper_remove"
-            Layer { image: "printer" }
-            Slide {
-                image: "tray"
-                axis: [0.93, -0.37]
-                keys: [[0, -0.25], [700, -0.25], [2200, 0], [3200, 0.2]]
-                fadeIn: 0
-                to: 4000
-            }
-            Layer { image: "front" }
-            Layer { image: "arrow"; from: 600; to: 3200 }
-        }
+        SideWallScene { pullOut: true }
     }
     Step {
         title: "Abdeckungen öffnen"
@@ -60,18 +49,8 @@ Guide {
     }
     Step {
         title: "Papierkassette einschieben"
-        text: "Ganz in das Fach schieben. Der Drucker druckt dann von selbst weiter."
+        text: "Durch den Schlitz in der Seitenwand bis zum Anschlag schieben. Der Drucker druckt dann von selbst weiter."
         duration: 4.5
-        Scene {
-            name: "paper_insert"
-            Layer { image: "printer" }
-            Slide {
-                image: "tray"
-                axis: [0.82, -0.57]
-                keys: [[0, 0.3], [500, 0.3], [2000, 0]]
-            }
-            Layer { image: "front" }
-            Layer { image: "arrow"; from: 300; to: 2800 }
-        }
+        SideWallScene {}
     }
 }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="841" height="529" viewBox="0 0 841 529">
+  <!-- Photobox, style "geburtstag": bunting and balloons; the text goes into #text -->
+  <defs>
+    <g id="balloon">
+      <path d="M0 70 C14 100 -14 120 6 160" fill="none" stroke="#b0b3c2" stroke-width="2.5"/>
+      <ellipse cx="0" cy="0" rx="46" ry="56"/>
+      <path d="M-8 66 L8 66 L0 54 Z"/>
+      <ellipse cx="-18" cy="-20" rx="12" ry="20" fill="#ffffff" fill-opacity="0.45"/>
+    </g>
+  </defs>
+  <rect width="841" height="529" rx="24" fill="#ffffff"/>
+  <rect x="4" y="4" width="833" height="521" rx="22" fill="none" stroke="#ff5d8f" stroke-width="8"/>
+  <!-- bunting -->
+  <path d="M30 34 Q420.5 110 811 34" fill="none" stroke="#6c6f80" stroke-width="2.5"/>
+  <g>
+    <path d="M78 45 L118 54 L92 92 Z" fill="#ff5d8f"/>
+    <path d="M168 62 L210 68 L184 106 Z" fill="#ffc93c"/>
+    <path d="M262 74 L304 77 L281 116 Z" fill="#7b5cff"/>
+    <path d="M356 80 L398 81 L377 121 Z" fill="#2ec4b6"/>
+    <path d="M443 81 L485 80 L464 121 Z" fill="#ff5d8f"/>
+    <path d="M537 77 L579 74 L560 116 Z" fill="#ffc93c"/>
+    <path d="M631 68 L673 62 L657 106 Z" fill="#7b5cff"/>
+    <path d="M723 54 L763 45 L749 92 Z" fill="#2ec4b6"/>
+  </g>
+  <use xlink:href="#balloon" transform="translate(92 300)" fill="#ff5d8f"/>
+  <use xlink:href="#balloon" transform="translate(150 350) scale(0.8)" fill="#ffc93c"/>
+  <use xlink:href="#balloon" transform="translate(749 300)" fill="#7b5cff"/>
+  <use xlink:href="#balloon" transform="translate(691 350) scale(0.8)" fill="#2ec4b6"/>
+  <rect id="text" x="200" y="150" width="441" height="300" fill="none"
+        data-font="Baloo2-Bold.ttf" data-color="#2b2d42" data-text="Happy|Birthday!"/>
+</svg>
