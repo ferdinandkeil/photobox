@@ -102,3 +102,26 @@ def test_full_session_with_printer_error(qapp, tmp_path):
         assert len(prints) == 1
     finally:
         sim.close()
+
+
+def test_session_with_motif_takes_three_photos(qapp, tmp_path):
+    from PIL import Image
+
+    stick = tmp_path / "data" / "stick"
+    stick.mkdir(parents=True)
+    Image.new("RGBA", (400, 250), (30, 200, 30, 255)).save(stick / "motiv.png")
+    (stick / "photobox.toml").write_text(
+        '[flow]\ncountdown_first = 1\ncountdown_next = 1\n[collage]\nmotif = "motiv.png"\n')
+    sim = SimApp(tmp_path / "data", SimTiming(device=0.05, print_seconds=0.2, preview_fps=20),
+                 with_logging=False)
+    try:
+        sim.start()
+        assert sim.flow.snapshot.shots == 3
+        sim.bridge.pressButton(4)
+        wait_for(sim, lambda: state(sim) == "ready")
+        sim.bridge.pressButton(1)
+        wait_for(sim, lambda: state(sim) == "result", timeout=30)
+        saved = sorted(p.name for p in (stick / "DCIM" / "100PHOTO").iterdir())
+        assert saved == [f"PBOX000{i}.JPG" for i in range(1, 5)]  # 3 photos + collage
+    finally:
+        sim.close()

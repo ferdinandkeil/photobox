@@ -60,9 +60,19 @@ class FlashConfig:
 
 
 @dataclass(frozen=True)
+class CollageConfig:
+    """Optional background and motif of the collage: file names relative to the stick."""
+
+    background: str = ""  # fills the print behind the photos; empty = white
+    motif: str = ""  # takes one tile instead of a photo; empty = photos only
+    motif_position: int = 1  # tile of the motif in reading order (1 = top left)
+
+
+@dataclass(frozen=True)
 class Config:
     ui: UiConfig = field(default_factory=UiConfig)
     flow: FlowConfig = field(default_factory=FlowConfig)
+    collage: CollageConfig = field(default_factory=CollageConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
     flash: FlashConfig = field(default_factory=FlashConfig)
 
@@ -73,6 +83,7 @@ _RANGES: dict[tuple[str, str], tuple[float, float]] = {
     ("flow", "countdown_first"): (1, 30),
     ("flow", "countdown_next"): (1, 30),
     ("flow", "result_display"): (5, 600),
+    ("collage", "motif_position"): (1, 4),
     ("flash", "idle"): (0.0, 1.0),
     ("flash", "preview"): (0.0, 1.0),
     ("flash", "capture"): (0.0, 1.0),
@@ -95,6 +106,11 @@ _COMMENTS: dict[str, str] = {
     "flow.countdown_next": "Countdown vor den weiteren Fotos (1 bis 30)",
     "flow.result_display": "So lange bleibt das Ergebnis stehen (5 bis 600)",
     "flow.printing_enabled": "Drucken anbieten: true oder false",
+    "collage": "Collage: eigene Bilder vom Stick (JPG oder PNG, Dateiname in Anführungszeichen)",
+    "collage.background": 'Hintergrund hinter den Fotos, z. B. "hintergrund.jpg" (leer: weiß)',
+    "collage.motif": ('Motiv anstelle eines Fotos, z. B. "motiv.png" (leer: kein Motiv). '
+                      "Mit Motiv macht die Box ein Foto weniger, höchstens 3"),
+    "collage.motif_position": "Platz des Motivs: 1 oben links, 2 oben rechts, 3 unten links, 4 unten rechts",
     "camera": "Kamera (Werte wie in gphoto2, nur für Fortgeschrittene)",
     "camera.whitebalance": "Weißabgleich",
     "camera.imageformat": "Bildformat",

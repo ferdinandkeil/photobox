@@ -6,10 +6,11 @@ import argparse
 import logging
 import signal
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from photobox import __version__
+from photobox.core.collage import load_design, photo_count
 from photobox.core.config import load_config, repair_config
 from photobox.core.logs import LOG_DIRNAME, setup_logging
 
@@ -94,6 +95,14 @@ class SimApp:
         repaired = repair_config(config_dir, loaded)
         if repaired:
             log.info("config: %s", repaired)
+        design, warnings = load_design(config_dir, loaded.config.collage)
+        for warning in warnings:
+            log.warning("collage: %s", warning)
+        config = loaded.config
+        shots = photo_count(config.flow.shots, design)
+        if shots != config.flow.shots:
+            log.info("collage: motif takes a tile, %d photos per session", shots)
+            config = replace(config, flow=replace(config.flow, shots=shots))
         self.style = loaded.config.ui.style
         self.dark_ready = loaded.config.ui.dark_ready
 
@@ -114,8 +123,9 @@ class SimApp:
             self.panel = GpioPanel(self.pump.post)
         else:
             self.panel = SimPanel()
-        self.flow = Flow(loaded.config, self.camera, self.printer, self.storage, self.panel,
-                         QtScheduler(self.pump.post, parent), ThreadAssembler(self.pump.post))
+        self.flow = Flow(config, self.camera, self.printer, self.storage, self.panel,
+                         QtScheduler(self.pump.post, parent),
+                         ThreadAssembler(self.pump.post, design))
         self.pump.connect_handler(self.flow.handle)
 
         # Parent the QML-facing objects so they outlive the QML engine during shutdown

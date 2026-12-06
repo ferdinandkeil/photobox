@@ -137,3 +137,13 @@ def test_dark_ready_and_christmas(tmp_path):
     write(tmp_path, '[ui]\nstyle = "weihnachten"\ndark_ready = true\n')
     ui = load_config(tmp_path).config.ui
     assert ui.style == "weihnachten" and ui.dark_ready is True
+
+
+def test_collage_settings(tmp_path):
+    write(tmp_path, '[collage]\nbackground = "hintergrund.jpg"\nmotif = "motiv.png"\n'
+                    'motif_position = 5\n')
+    result = load_config(tmp_path)
+    assert result.config.collage.background == "hintergrund.jpg"
+    assert result.config.collage.motif == "motiv.png"
+    assert result.config.collage.motif_position == 1  # out of range: default
+    assert len(result.warnings) == 1
