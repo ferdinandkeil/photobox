@@ -17,12 +17,13 @@ dependencies = []
 photobox = "photobox.app:main"
 photobox-guide-preview = "photobox.ui.guide_preview:main"
 photobox-style-preview = "photobox.ui.style_preview:main"
+photobox-collage-preview = "photobox.ui.collage_preview:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-photobox = ["ui/qml/*.qml", "ui/guides/*.qml", "ui/fonts/*"]
+photobox = ["ui/qml/*.qml", "ui/guides/*.qml", "ui/fonts/*", "themes/*/*.svg"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
