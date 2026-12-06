@@ -35,6 +35,7 @@ auf dem PC simulierte. Fehler sind normale Zustände des Ablaufs, jeder mit Anle
 | Drucker | CUPS mit Gutenprint-Treiber für den CP1300 | genaue Fehlercodes, Reset per Software |
 | GPIO | gpiozero mit lgpio | getestet, flackerfreies PWM für den Blitz |
 | Bildverarbeitung | Pillow | Collage, Bildprüfung |
+| SVG (Hintergrund und Motiv) | librsvg über PyGObject und cairo (`gir1.2-rsvg-2.0`) | vollständiges SVG (Muster, Filter, Masken, CSS); Qt kann nur SVG Tiny |
 | Konfiguration | TOML (`tomllib` aus der Standardbibliothek) | nur lesen, keine Zusatzpakete |
 | Anleitungs-Abbildungen | PyMuPDF (python3-fitz) | Vektorpfade des Handbuchs gezielt auswählen: Klappe, Kassette und Pfeile als eigene Ebenen |
 
@@ -206,7 +207,8 @@ der Perforation, unabhängig vom Einzug; dafür ist der weiße Rand ungleich. (E
 bei dem die Fotos über den Papierrand liefen, schnitt bis zu 3 mm Bild ab; geändert 29.11.2026.)
 
 **Hintergrund und Motiv (Phase 8):** In `[collage]` der `photobox.toml` lassen sich zwei Dateien
-vom Stick nennen (JPG oder PNG). Der **Hintergrund** füllt das ganze Blatt hinter den Fotos
+vom Stick nennen (JPG, PNG oder SVG) oder mit dem Wert `"stil"` die Bilder des gewählten Stils
+(`src/photobox/themes/<stil>/background.svg` und `motif.svg`, eigene Zeichnungen). Der **Hintergrund** füllt das ganze Blatt hinter den Fotos
 (zugeschnitten auf das Seitenverhältnis, also bis an den Papierrand) und ist im Rand und in den
 Zwischenräumen sichtbar. Das **Motiv** (z. B. Namen und Datum) ersetzt eine Kachel
 (`motif_position` 1–4 in Lesereihenfolge, Standard 1 = oben links). Es wird ganz gezeigt, nie
@@ -214,6 +216,21 @@ beschnitten, und in der Kachel zentriert; drumherum und durch transparente Stell
 der Hintergrund zu sehen. Mit Motiv macht die Box ein Foto weniger (höchstens 3). Beide Bilder
 werden beim Start einmal geladen (`load_design`); fehlt eine Datei oder ist sie unlesbar, steht
 das im Protokoll und die Collage entsteht ohne sie. Pfade außerhalb des Sticks werden abgelehnt.
+
+SVG-Dateien rendert librsvg beim Start in Druckgröße (`core/artwork.py`). Ein Motiv kann ein
+**Textfeld** enthalten: ein unsichtbares Element mit `id="text"`, z. B.
+`<rect id="text" x=".." y=".." width=".." height=".." fill="none"/>`. Dort setzt die Box den
+Text aus `motif_text` ein („|“ = neue Zeile), sonst den Standardtext des Felds, zentriert und so
+groß, wie er hineinpasst. Attribute am Feld: `data-font` (eine Schriftdatei aus
+`src/photobox/ui/fonts`), `data-color`, `data-text` (Standardtext). Gezeichnet wird der Text mit
+Pillow; librsvg liefert die Lage des Felds (in Einheiten der natürlichen Größe, deshalb rechnet
+die Box sie selbst auf die Ausgabegröße um). Die Motive der Stile haben das Format einer Kachel
+(841 × 529) und füllen sie ganz aus.
+
+**Vorschau:** `photobox-collage-preview` zeigt die Collage mit Beispielfotos am PC, mit den
+Einstellungen aus einem Stick-Ordner (`--stick`) und Optionen zum Überschreiben (`--style`,
+`--background`, `--motif`, `--text`, `--position`). Das Fenster aktualisiert sich, sobald eine
+Datei geändert wird; `--out` speichert die Collage nur als Datei.
 
 ## 8. Taster, Beleuchtung, Blitz
 

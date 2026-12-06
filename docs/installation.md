@@ -67,20 +67,26 @@ lässt sich am PC lesen.
   „Photobox starten“ auf dem Desktop
 - **Einstellungen:** `photobox.toml` auf dem Stick (die Box legt beim ersten Start eine
   kommentierte Vorlage an), z. B. Stil und Countdown
-- **Eigener Hintergrund und Motiv für die Collage:** Bilddateien (JPG oder PNG) auf den Stick
-  kopieren und in `photobox.toml` eintragen:
+- **Hintergrund und Motiv für die Collage:** Jeder Stil bringt einen passenden Hintergrund und
+  ein Motiv mit (Wert `"stil"`); das Motiv trägt einen Text, z. B. Namen und Datum. Eigene
+  Bilder (JPG, PNG oder SVG) auf den Stick kopieren und mit dem Dateinamen eintragen:
 
   ```toml
   [collage]
-  background = "hintergrund.jpg"   # füllt das Blatt hinter den Fotos
-  motif = "motiv.png"              # ersetzt ein Foto, z. B. Namen und Datum
+  background = "stil"              # Hintergrund des Stils, oder z. B. "hintergrund.jpg"
+  motif = "stil"                   # Motiv des Stils, oder z. B. "motiv.png"
   motif_position = 1               # 1 oben links, 2 oben rechts, 3 unten links, 4 unten rechts
+  motif_text = "Anna & Ben|12.06.2027"   # | beginnt eine neue Zeile; leer: Text des Stils
   ```
+
+  Ausprobieren am PC: `photobox-collage-preview --stick <Ordner mit photobox.toml>` zeigt die
+  Collage mit Beispielfotos und aktualisiert sich bei jeder Änderung.
 
   Mit Motiv macht die Box 3 Fotos statt 4. Das Motiv wird nie beschnitten; ein Seitenverhältnis
   von etwa 8 : 5 (z. B. 840 × 530 Pixel oder größer) füllt seine Kachel ganz. Der Hintergrund
   wird auf das Blatt (3 : 2, 1872 × 1248 Pixel) zugeschnitten; am Papierrand fallen einige
-  Millimeter weg. Ein PNG mit transparenten Stellen lässt den Hintergrund durchscheinen. Die
+  Millimeter weg. Ein PNG oder SVG mit transparenten Stellen lässt den Hintergrund durchscheinen. Den Text aus
+  `motif_text` zeigen nur SVG-Motive mit Textfeld (siehe `ARCHITECTURE.md`), z. B. die der Stile. Die
   Box liest beide Bilder beim Start; nach einer Änderung also neu starten.
 - **Protokolle:** Ordner `photobox-log` auf dem Stick
 

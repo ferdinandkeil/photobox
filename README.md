@@ -35,6 +35,9 @@ pytest                  # automatische Tests
   printing_enabled = true
   ```
 
+- `photobox-collage-preview --style hochzeit --background stil --motif stil --text "Anna & Ben"`
+  zeigt die Collage mit Beispielfotos (Hintergrund und Motiv ausprobieren).
+
 Die Vorgängersoftware (ein Fork von reuterbal/photobooth) liegt im Branch
 `pi-stand-2020` von [ferdinandkeil/photobooth](https://github.com/ferdinandkeil/photobooth).
 
