@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="841" height="529" viewBox="0 0 841 529">
+  <!-- Photobox, style "standard": card with a camera symbol; the text goes into #text -->
+  <rect width="841" height="529" fill="#ffffff"/>
+  <rect x="22" y="22" width="797" height="485" rx="26" fill="none" stroke="#1a73c8" stroke-width="5"/>
+  <g transform="translate(420.5 112)" fill="none" stroke="#1a73c8" stroke-width="7" stroke-linejoin="round">
+    <path d="M-62 -26 h30 l12 -18 h40 l12 18 h30 a10 10 0 0 1 10 10 v68 a10 10 0 0 1 -10 10 h-124 a10 10 0 0 1 -10 -10 v-68 a10 10 0 0 1 10 -10 z"/>
+    <circle cx="0" cy="18" r="24"/>
+  </g>
+  <rect id="text" x="70" y="200" width="701" height="250" fill="none"
+        data-font="Nunito-Bold.ttf" data-color="#1d2433" data-text="Schön, dass ihr da seid!"/>
+</svg>

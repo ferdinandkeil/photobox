@@ -95,7 +95,8 @@ class SimApp:
         repaired = repair_config(config_dir, loaded)
         if repaired:
             log.info("config: %s", repaired)
-        design, warnings = load_design(config_dir, loaded.config.collage)
+        design, warnings = load_design(config_dir, loaded.config.collage,
+                                       style=loaded.config.ui.style)
         for warning in warnings:
             log.warning("collage: %s", warning)
         config = loaded.config

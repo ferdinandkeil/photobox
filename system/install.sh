@@ -48,6 +48,7 @@ apt-get update
 apt-get install -y --no-install-recommends \
     python3-pyqt5 python3-pyqt5.qtquick qml-module-qtquick2 qml-module-qtquick-window2 \
     python3-gphoto2 python3-cups python3-gpiozero python3-lgpio python3-pil python3-fitz \
+    python3-gi python3-gi-cairo python3-cairo gir1.2-rsvg-2.0 \
     cups printer-driver-gutenprint ipp-usb udisks2 plymouth plymouth-themes kanshi git
 
 step "Programm einrichten ($REPO)"
