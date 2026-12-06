@@ -80,7 +80,8 @@ lässt sich am PC lesen.
   ```
 
   Ausprobieren am PC: `photobox-collage-preview --stick <Ordner mit photobox.toml>` zeigt die
-  Collage mit Beispielfotos und aktualisiert sich bei jeder Änderung.
+  Collage mit Beispielfotos. In der Seitenleiste lassen sich Stil, Hintergrund und Motiv
+  umschalten und der Motivtext eingeben; Änderungen an den Dateien erscheinen sofort.
 
   Mit Motiv macht die Box 3 Fotos statt 4. Das Motiv wird nie beschnitten; ein Seitenverhältnis
   von etwa 8 : 5 (z. B. 840 × 530 Pixel oder größer) füllt seine Kachel ganz. Der Hintergrund

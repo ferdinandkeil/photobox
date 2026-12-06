@@ -229,8 +229,11 @@ die Box sie selbst auf die Ausgabegröße um). Die Motive der Stile haben das Fo
 
 **Vorschau:** `photobox-collage-preview` zeigt die Collage mit Beispielfotos am PC, mit den
 Einstellungen aus einem Stick-Ordner (`--stick`) und Optionen zum Überschreiben (`--style`,
-`--background`, `--motif`, `--text`, `--position`). Das Fenster aktualisiert sich, sobald eine
-Datei geändert wird; `--out` speichert die Collage nur als Datei.
+`--background`, `--motif`, `--text`, `--position`). In der Seitenleiste des Fensters lassen sich
+Stil, Hintergrund und Motiv (aus, Stil oder eine Bilddatei des Stick-Ordners) umschalten und der
+Motivtext eingeben; die Collage entsteht dabei in einem eigenen Thread, damit das Tippen flüssig
+bleibt. Das Fenster aktualisiert sich auch, sobald eine Datei geändert wird; `--out` speichert
+die Collage nur als Datei, `--screenshot` das Fenster.
 
 ## 8. Taster, Beleuchtung, Blitz
 
