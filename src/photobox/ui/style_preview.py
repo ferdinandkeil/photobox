@@ -1,7 +1,8 @@
 """photobox-style-preview: the real user interface without devices, to choose and check
 styles. Every screen can be selected directly; a second window switches style and screen.
 
-    photobox-style-preview [--style disco]
+    photobox-style-preview [--style disco] [--dark]
+    photobox-style-preview --style disco --screenshots DIR [--screen Bereit]
 """
 
 from __future__ import annotations
@@ -63,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dark", action="store_true", help="dark start screen")
     parser.add_argument("--screenshots", type=Path,
                         help="save every screen of the style to this directory and quit")
+    parser.add_argument("--screen", choices=list(SCREENS), action="append",
+                        help="with --screenshots: only this screen (repeatable)")
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
 
     from PyQt5 import sip
@@ -259,11 +262,15 @@ def main(argv: list[str] | None = None) -> int:
     window.setProperty("simulation", False)
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
-        names = list(SCREENS)
+        names = args.screen or list(SCREENS)
 
         def shoot(i=0):
             if i > 0:
-                window.grabWindow().save(str(args.screenshots / f"{args.style}{'-dunkel' if args.dark else ''}-{i:02d}-{names[i - 1]}.png"))
+                name = names[i - 1]
+                number = list(SCREENS).index(name) + 1  # the same file name with or without --screen
+                variant = "-dunkel" if args.dark else ""
+                window.grabWindow().save(
+                    str(args.screenshots / f"{args.style}{variant}-{number:02d}-{name}.png"))
             if i == len(names):
                 app.quit()
                 return
