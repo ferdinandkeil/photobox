@@ -25,6 +25,7 @@ Stand: Entwurf vom 28.11.2026. Grundlage: [`ARCHITECTURE.md`](ARCHITECTURE.md),
 | 6 | `phase-6-oberflaeche` | endgültige Bedienung: Startseite mit einem Knopf, Gestaltung |
 | 7 | `phase-7-system` | Installationsskript, Schreibschutz, Autostart, Dauertest, **Freigabe für den Einsatz** |
 | 8 | `phase-8-erweiterungen` | Kann-Wünsche: Hintergrund und Motiv in der Collage |
+| 9 | `phase-9-konfigurator` | Konfigurator für `photobox.toml` als Webseite auf GitHub Pages |
 
 ## Phase 1 – Fundament
 
@@ -166,3 +167,21 @@ Die Box kann jetzt alles, was die alte konnte.
 - Weitere Wünsche, die bis dahin entstehen
 
 **Abnahme:** nach Vereinbarung je Erweiterung.
+
+## Phase 9 – Konfigurator
+
+**Ziel:** Betreuer erstellen und bearbeiten `photobox.toml` in einer Webseite, ohne die
+TOML-Schreibweise zu kennen (gewünscht 25.12.2026).
+
+- Webseite auf GitHub Pages, läuft ganz im Browser (nichts wird hochgeladen):
+  neue Datei erstellen, bestehende Datei laden und bearbeiten, `photobox.toml` herunterladen
+- Regeln (Werte, Standards, Bereiche, Auswahllisten, Kommentare) werden aus `config.py`
+  erzeugt, nicht in der Seite wiederholt; die heruntergeladene Datei gleicht der Vorlage der Box
+- Vorschau der Collage mit den SVG-Bildern der Stile und dem Motivtext in derselben Schrift
+  (Schriftdateien aus dem Repo, keine Anfrage an Google)
+- Vorschau des Startbildschirms: Aufnahmen der echten Oberfläche je Stil, hell und dunkel,
+  beim Bauen erzeugt (GitHub-Action mit Xvfb)
+- Build-Skript `tools/build_configurator.py`, Veröffentlichung per GitHub-Action
+
+**Abnahme:** Datei aus dem Konfigurator wird von der Box ohne Korrektur übernommen; geladene
+Dateien werden wie von der Box geprüft; Vorschau stimmt mit `photobox-collage-preview` überein.
