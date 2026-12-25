@@ -29,3 +29,6 @@ htmlcov/
 
 # Simulation data (stick, printer output)
 /sim-data/
+
+# Gebauter Konfigurator (tools/build_configurator.py)
+/_site/
