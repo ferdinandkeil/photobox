@@ -100,17 +100,18 @@ _CHOICES: dict[tuple[str, str], tuple[str, ...]] = {
     ("ui", "style"): STYLES,
 }
 
-# Comments written into the file (German: read by operators)
+# Descriptions of sections and values (German: read by operators). In the file the allowed
+# values of yes/no and choice settings are added (`_file_comment`).
 _COMMENTS: dict[str, str] = {
     "ui": "Aussehen der Oberfläche",
-    "ui.style": "Stil: " + ", ".join(f'"{name}"' for name in STYLES),
-    "ui.dark_ready": "Startbildschirm dunkel: true oder false",
+    "ui.style": "Stil",
+    "ui.dark_ready": "Startbildschirm dunkel",
     "flow": "Ablauf eines Durchgangs (Zeiten in Sekunden)",
     "flow.shots": "Anzahl Fotos pro Durchgang (1 bis 4)",
     "flow.countdown_first": "Countdown vor dem ersten Foto (1 bis 30)",
     "flow.countdown_next": "Countdown vor den weiteren Fotos (1 bis 30)",
     "flow.result_display": "So lange bleibt das Ergebnis stehen (5 bis 600)",
-    "flow.printing_enabled": "Drucken anbieten: true oder false",
+    "flow.printing_enabled": "Drucken anbieten",
     "collage": ("Collage: Bilder vom Stick (JPG, PNG oder SVG, Dateiname in Anführungszeichen) "
                 f'oder "{THEME_ARTWORK}" für die Bilder des gewählten Stils'),
     "collage.background": 'Hintergrund hinter den Fotos, z. B. "hintergrund.jpg" (leer: weiß)',
@@ -242,6 +243,16 @@ def _toml(value) -> str:
     return repr(value)
 
 
+def _file_comment(section_name: str, key: str, default) -> str:
+    """The description of a value with its allowed values, as written into the file."""
+    text = _COMMENTS.get(f"{section_name}.{key}", "")
+    if choices := _CHOICES.get((section_name, key)):
+        return f"{text}: " + ", ".join(_toml(choice) for choice in choices)
+    if type(default) is bool:
+        return f"{text}: true oder false"
+    return text
+
+
 def render_config(config: Config, notes: list[str] = ()) -> str:
     """The configuration as commented TOML."""
     lines = [_HEADER]
@@ -254,12 +265,35 @@ def render_config(config: Config, notes: list[str] = ()) -> str:
         lines.append(f"# {_COMMENTS.get(section.name, '')}".rstrip())
         lines.append(f"[{section.name}]")
         for f in fields(values):
-            comment = _COMMENTS.get(f"{section.name}.{f.name}")
+            comment = _file_comment(section.name, f.name, getattr(values, f.name))
             if comment:
                 lines.append(f"# {comment}")
             lines.append(f"{f.name} = {_toml(getattr(values, f.name))}")
         lines.append("")
     return "\n".join(lines)
+
+
+def schema() -> dict:
+    """Every setting with its type, default, allowed values and German description, as plain data
+    (JSON-ready) for tools outside the box, e.g. the configurator web page. The file header
+    and the order of sections and values are those of `render_config`."""
+    defaults = Config()
+    sections = []
+    for section in fields(defaults):
+        values = []
+        for f in fields(getattr(defaults, section.name)):
+            default = getattr(getattr(defaults, section.name), f.name)
+            entry = {"key": f.name, "type": type(default).__name__, "default": default,
+                     "description": _COMMENTS.get(f"{section.name}.{f.name}", "")}
+            if bounds := _RANGES.get((section.name, f.name)):
+                entry["min"], entry["max"] = bounds
+            if choices := _CHOICES.get((section.name, f.name)):
+                entry["choices"] = list(choices)
+            values.append(entry)
+        sections.append({"name": section.name, "description": _COMMENTS.get(section.name, ""),
+                         "values": values})
+    return {"filename": CONFIG_FILENAME, "header": _HEADER, "theme_artwork": THEME_ARTWORK,
+            "sections": sections}
 
 
 def repair_config(directory: Path | None, result: LoadResult) -> str | None:

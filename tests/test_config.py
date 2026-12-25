@@ -147,3 +147,27 @@ def test_collage_settings(tmp_path):
     assert result.config.collage.motif == "motiv.png"
     assert result.config.collage.motif_position == 1  # out of range: default
     assert len(result.warnings) == 1
+
+
+def test_schema_describes_every_setting():
+    import json
+    from dataclasses import fields
+
+    from photobox.core.config import STYLES, THEME_ARTWORK, schema
+
+    data = json.loads(json.dumps(schema()))  # plain data
+    config = Config()
+    assert [s["name"] for s in data["sections"]] == [f.name for f in fields(config)]
+    for section in data["sections"]:
+        values = getattr(config, section["name"])
+        assert section["description"]
+        assert [v["key"] for v in section["values"]] == [f.name for f in fields(values)]
+        for value in section["values"]:
+            assert value["default"] == getattr(values, value["key"])
+            assert value["type"] == type(value["default"]).__name__
+    style = data["sections"][0]["values"][0]
+    assert style["choices"] == list(STYLES)
+    shots = next(v for s in data["sections"] for v in s["values"] if v["key"] == "shots")
+    assert (shots["min"], shots["max"]) == (1, 4)
+    assert data["theme_artwork"] == THEME_ARTWORK
+    assert render_config(config).startswith(data["header"])
