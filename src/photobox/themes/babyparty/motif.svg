@@ -55,14 +55,15 @@
     <use xlink:href="#pin" transform="translate(521 64)"/><use xlink:href="#pin" transform="translate(601 62)"/>
     <use xlink:href="#pin" transform="translate(681 55)"/><use xlink:href="#pin" transform="translate(761 44)"/>
   </g>
-  <!-- footprints walking in from the bottom corners -->
+  <!-- footprints walking in from the bottom corners; left and right foot alternate, the
+       big toe on the inside (the drawn shape is a right foot, mirrored a left one) -->
   <g fill="#7fb59c" fill-opacity="0.5">
-    <use xlink:href="#foot" transform="translate(46 470) rotate(20) scale(2.6)"/>
-    <use xlink:href="#foot" transform="translate(86 430) rotate(20) scale(-2.6 2.6)"/>
-    <use xlink:href="#foot" transform="translate(110 380) rotate(20) scale(2.6)"/>
-    <use xlink:href="#foot" transform="translate(795 470) rotate(-20) scale(-2.6 2.6)"/>
-    <use xlink:href="#foot" transform="translate(755 430) rotate(-20) scale(2.6)"/>
-    <use xlink:href="#foot" transform="translate(731 380) rotate(-20) scale(-2.6 2.6)"/>
+    <use xlink:href="#foot" transform="translate(49 472) rotate(30) scale(-2.6 2.6)"/>
+    <use xlink:href="#foot" transform="translate(94 445) rotate(30) scale(2.6)"/>
+    <use xlink:href="#foot" transform="translate(95 392) rotate(30) scale(-2.6 2.6)"/>
+    <use xlink:href="#foot" transform="translate(792 472) rotate(-30) scale(2.6)"/>
+    <use xlink:href="#foot" transform="translate(747 445) rotate(-30) scale(-2.6 2.6)"/>
+    <use xlink:href="#foot" transform="translate(746 392) rotate(-30) scale(2.6)"/>
   </g>
   <rect id="text" x="150" y="180" width="541" height="250" fill="none"
         data-font="RubikDoodleShadow-Regular.ttf" data-color="#3e4a45" data-text="Hallo, Baby!"/>

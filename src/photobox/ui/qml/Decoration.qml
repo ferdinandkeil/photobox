@@ -62,9 +62,12 @@ Canvas {
         ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fill()
     }
 
-    // Baby things (style "babyparty"), drawn around (x, y) with size s
-    function footprint(ctx, x, y, s, ang, col) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = col
+    // Baby things (style "babyparty"), drawn around (x, y) with size s.
+    // A footprint as seen from above: the big toe is on the inside, so the drawn shape (big toe
+    // left) is a right foot; `leftFoot` mirrors it.
+    function footprint(ctx, x, y, s, ang, col, leftFoot) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang); if (leftFoot) ctx.scale(-1, 1)
+        ctx.fillStyle = col
         ctx.beginPath(); ctx.ellipse(-s * 0.32, -s * 0.5, s * 0.64, s * 1.0); ctx.fill()  // sole
         var toes = [[-0.30, -0.66, 0.15], [-0.08, -0.74, 0.12], [0.1, -0.72, 0.11],
                     [0.25, -0.64, 0.1], [0.36, -0.52, 0.09]]
@@ -252,10 +255,12 @@ Canvas {
                 ctx.fillRect(tx - 5, ty - 12, 10, 22)
             }
             var foot = dark ? "rgba(168,213,191,0.45)" : "rgba(127,181,156,0.45)"
-            for (var st = 0; st < 4; ++st) {  // below the title, beside the text
-                var fy2 = H - 170 - st * 85, left = st % 2
-                footprint(ctx, 80 + st * 26 + (left ? 0 : 46), fy2, 30, 0.25, foot)
-                footprint(ctx, W - 80 - st * 26 - (left ? 0 : 46), fy2, 30, -0.25, foot)
+            // two trails walking up, below the title and beside the text; left and right foot
+            // alternate, each on its side of the trail
+            for (var st = 0; st < 4; ++st) {
+                var fy2 = H - 170 - st * 85, odd = st % 2 === 1
+                footprint(ctx, 80 + st * 26 + (odd ? 0 : 46), fy2, 30, 0.25, foot, odd)
+                footprint(ctx, W - 80 - st * 26 - (odd ? 0 : 46), fy2, 30, -0.25, foot, !odd)
             }
         } else if (kind === "rock") {
             // checkerboard bands
