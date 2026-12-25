@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photobox: Einstellungen</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1>Photobox: Einstellungen</h1>
+      <span id="version" class="version"></span>
+    </div>
+    <div class="actions">
+      <label class="button">Datei laden …<input id="load" type="file" accept=".toml,text/plain" hidden></label>
+      <button id="reset" class="button quiet" type="button">Zurücksetzen</button>
+      <button id="download" class="button primary" type="button"><span class="filename"></span> herunterladen</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <p>Hier lässt sich die Photobox einstellen, ohne die Datei von Hand zu bearbeiten.
+        Danach <strong><span class="filename"></span> herunterladen</strong> und auf den
+        USB-Stick der Box kopieren (oberste Ebene). Eigene Bilder für Hintergrund und Motiv
+        ebenfalls auf den Stick kopieren. Die Box liest alles beim nächsten Start.</p>
+      <p class="small">Alles bleibt in diesem Browser: geladene Dateien und Bilder werden nicht
+        hochgeladen.</p>
+      <div id="notes" class="notes" hidden></div>
+    </div>
+
+    <div class="layout">
+      <form id="form" autocomplete="off" onsubmit="return false"></form>
+
+      <aside class="preview">
+        <figure class="card">
+          <canvas id="collage" aria-label="Vorschau der Collage"></canvas>
+          <figcaption>Collage, so wie sie gedruckt wird (Beispielfotos)</figcaption>
+          <ul id="hints" class="hints"></ul>
+        </figure>
+        <figure id="screen-box" class="card" hidden>
+          <img id="screen" alt="Startbildschirm im gewählten Stil">
+          <figcaption>Startbildschirm im gewählten Stil (Aufnahme mit 4 Fotos und Druck)</figcaption>
+        </figure>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <a href="https://github.com/ferdinandkeil/photobox">Photobox auf GitHub</a> ·
+    Schriften: SIL Open Font License und Apache-Lizenz (siehe <a href="fonts/README.md">fonts/README.md</a>) ·
+    TOML-Leser: <a href="vendor/smol-toml/LICENSE">smol-toml</a> (BSD-3-Clause)
+  </footer>
+  <noscript>Der Konfigurator braucht JavaScript.</noscript>
+</body>
+</html>

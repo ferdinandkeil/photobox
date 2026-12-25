@@ -100,25 +100,24 @@ _CHOICES: dict[tuple[str, str], tuple[str, ...]] = {
     ("ui", "style"): STYLES,
 }
 
-# Comments written into the file (German: read by operators)
+# Descriptions of sections and values (German: read by operators), in the file and in the
+# configurator. The file adds what only matters when editing it by hand (`_FILE_NOTES`) and
+# the allowed values of yes/no and choice settings (`_file_comment`).
 _COMMENTS: dict[str, str] = {
     "ui": "Aussehen der Oberfläche",
-    "ui.style": "Stil: " + ", ".join(f'"{name}"' for name in STYLES),
-    "ui.dark_ready": "Startbildschirm dunkel: true oder false",
+    "ui.style": "Stil",
+    "ui.dark_ready": "Startbildschirm dunkel",
     "flow": "Ablauf eines Durchgangs (Zeiten in Sekunden)",
     "flow.shots": "Anzahl Fotos pro Durchgang (1 bis 4)",
     "flow.countdown_first": "Countdown vor dem ersten Foto (1 bis 30)",
     "flow.countdown_next": "Countdown vor den weiteren Fotos (1 bis 30)",
     "flow.result_display": "So lange bleibt das Ergebnis stehen (5 bis 600)",
-    "flow.printing_enabled": "Drucken anbieten: true oder false",
-    "collage": ("Collage: Bilder vom Stick (JPG, PNG oder SVG, Dateiname in Anführungszeichen) "
-                f'oder "{THEME_ARTWORK}" für die Bilder des gewählten Stils'),
-    "collage.background": 'Hintergrund hinter den Fotos, z. B. "hintergrund.jpg" (leer: weiß)',
-    "collage.motif": ('Motiv anstelle eines Fotos, z. B. "motiv.png" (leer: kein Motiv). '
-                      "Mit Motiv macht die Box ein Foto weniger, höchstens 3"),
+    "flow.printing_enabled": "Drucken anbieten",
+    "collage": "Collage",
+    "collage.background": "Hintergrund hinter den Fotos",
+    "collage.motif": "Motiv anstelle eines Fotos",
     "collage.motif_position": "Platz des Motivs: 1 oben links, 2 oben rechts, 3 unten links, 4 unten rechts",
-    "collage.motif_text": ('Text im Motiv, | für eine neue Zeile, z. B. "Anna & Ben|12.06.2027" '
-                           "(leer: Text des Stils)"),
+    "collage.motif_text": "Text im Motiv",
     "camera": "Kamera (Werte wie in gphoto2, nur für Fortgeschrittene)",
     "camera.whitebalance": "Weißabgleich",
     "camera.imageformat": "Bildformat",
@@ -127,6 +126,16 @@ _COMMENTS: dict[str, str] = {
     "flash.idle": "In Bereitschaft",
     "flash.preview": "Während der Live-Vorschau",
     "flash.capture": "Bei der Aufnahme",
+}
+
+# Appended to the description in the file only: how to write the value by hand
+_FILE_NOTES: dict[str, str] = {
+    "collage": (": Bilder vom Stick (JPG, PNG oder SVG, Dateiname in Anführungszeichen) "
+                f'oder "{THEME_ARTWORK}" für die Bilder des gewählten Stils'),
+    "collage.background": ', z. B. "hintergrund.jpg" (leer: weiß)',
+    "collage.motif": (', z. B. "motiv.png" (leer: kein Motiv). '
+                      "Mit Motiv macht die Box ein Foto weniger, höchstens 3"),
+    "collage.motif_text": ', | für eine neue Zeile, z. B. "Anna & Ben|12.06.2027" (leer: Text des Stils)',
 }
 
 _HEADER = """\
@@ -242,6 +251,17 @@ def _toml(value) -> str:
     return repr(value)
 
 
+def _file_comment(section_name: str, key: str, default) -> str:
+    """The description of a value with its allowed values, as written into the file."""
+    name = f"{section_name}.{key}"
+    text = _COMMENTS.get(name, "") + _FILE_NOTES.get(name, "")
+    if choices := _CHOICES.get((section_name, key)):
+        return f"{text}: " + ", ".join(_toml(choice) for choice in choices)
+    if type(default) is bool:
+        return f"{text}: true oder false"
+    return text
+
+
 def render_config(config: Config, notes: list[str] = ()) -> str:
     """The configuration as commented TOML."""
     lines = [_HEADER]
@@ -251,15 +271,45 @@ def render_config(config: Config, notes: list[str] = ()) -> str:
         lines.append("")
     for section in fields(config):
         values = getattr(config, section.name)
-        lines.append(f"# {_COMMENTS.get(section.name, '')}".rstrip())
+        lines.append(f"# {_COMMENTS.get(section.name, '')}{_FILE_NOTES.get(section.name, '')}".rstrip())
         lines.append(f"[{section.name}]")
         for f in fields(values):
-            comment = _COMMENTS.get(f"{section.name}.{f.name}")
+            comment = _file_comment(section.name, f.name, getattr(values, f.name))
             if comment:
                 lines.append(f"# {comment}")
             lines.append(f"{f.name} = {_toml(getattr(values, f.name))}")
         lines.append("")
     return "\n".join(lines)
+
+
+def schema() -> dict:
+    """Every setting with its type, default, allowed values and German description, as plain data
+    (JSON-ready) for tools outside the box, e.g. the configurator web page. The file header,
+    the notes added in the file (`file_note`) and the order of sections and values are those
+    of `render_config`."""
+    defaults = Config()
+    sections = []
+    for section in fields(defaults):
+        values = []
+        for f in fields(getattr(defaults, section.name)):
+            default = getattr(getattr(defaults, section.name), f.name)
+            name = f"{section.name}.{f.name}"
+            entry = {"key": f.name, "type": type(default).__name__, "default": default,
+                     "description": _COMMENTS.get(name, "")}
+            if note := _FILE_NOTES.get(name):
+                entry["file_note"] = note
+            if bounds := _RANGES.get((section.name, f.name)):
+                entry["min"], entry["max"] = bounds
+            if choices := _CHOICES.get((section.name, f.name)):
+                entry["choices"] = list(choices)
+            values.append(entry)
+        entry = {"name": section.name, "description": _COMMENTS.get(section.name, ""),
+                 "values": values}
+        if note := _FILE_NOTES.get(section.name):
+            entry["file_note"] = note
+        sections.append(entry)
+    return {"filename": CONFIG_FILENAME, "header": _HEADER, "theme_artwork": THEME_ARTWORK,
+            "sections": sections}
 
 
 def repair_config(directory: Path | None, result: LoadResult) -> str | None:

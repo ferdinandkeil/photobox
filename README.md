@@ -9,6 +9,12 @@ Druckerfehlern, schreibgeschütztes System, Betrieb ohne Netzwerk und ohne Uhrze
 Status: in Entwicklung (Phase 1, Simulation). Siehe [`ARCHITECTURE.md`](ARCHITECTURE.md),
 [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) und [`docs/ziele.md`](docs/ziele.md).
 
+## Einstellungen
+
+Die Box liest ihre Einstellungen aus `photobox.toml` auf dem USB-Stick. Der
+**[Konfigurator](https://ferdinandkeil.github.io/photobox/)** erstellt und prüft diese Datei im Browser,
+mit Vorschau von Collage und Startbildschirm; nichts wird hochgeladen.
+
 ## Entwicklung auf dem PC
 
 Die Software läuft auf dem PC mit simulierter Kamera, Drucker und Tastern.
@@ -38,6 +44,9 @@ pytest                  # automatische Tests
 - `photobox-collage-preview --style hochzeit --background stil --motif stil --text "Anna & Ben"`
   zeigt die Collage mit Beispielfotos; Stil, Hintergrund, Motiv und Motivtext lassen sich im
   Fenster umschalten.
+- `python tools/build_configurator.py --out _site [--screenshots]` baut den Konfigurator;
+  ansehen mit `python -m http.server -d _site`. Die GitHub-Action
+  (`.github/workflows/konfigurator.yml`) veröffentlicht ihn bei jedem Push auf `main`.
 
 Die Vorgängersoftware (ein Fork von reuterbal/photobooth) liegt im Branch
 `pi-stand-2020` von [ferdinandkeil/photobooth](https://github.com/ferdinandkeil/photobooth).

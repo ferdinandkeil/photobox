@@ -285,6 +285,17 @@ DCIM/100PHOTO/PBOX0001.JPG   Einzelbild 1
 und Motiv der Collage). Ungültige Werte werden protokolliert und durch den Standardwert ersetzt. Die
 Box startet immer. Hintergrund und Motiv liegen als Bilddateien ebenfalls auf dem Stick.
 
+**Konfigurator:** Webseite auf GitHub Pages (`web/configurator/`), die `photobox.toml` erstellt,
+lädt und prüft, ganz im Browser. Sie enthält keine eigenen Regeln: `config.schema()` beschreibt
+jeden Wert (Typ, Standard, Bereich, Auswahl, Beschreibung), `tools/build_configurator.py` schreibt
+das als `schema.json` neben die Seite, zusammen mit der Collage-Geometrie, den SVG-Bildern der
+Stile, den Schriften und Aufnahmen des echten Startbildschirms je Stil (hell und dunkel,
+`photobox-style-preview --screenshots`, in der Action unter Xvfb). Die Seite schreibt die Datei
+wie `render_config` und prüft geladene Dateien wie `load_config`; ein Test vergleicht beides mit
+Node. Die Collage-Vorschau bildet `compose()` und `draw_text()` nach (gleiche Schriftdateien;
+Abweichungen nur durch die Schriftvermessung des Browsers). TOML-Leser: smol-toml (BSD-3-Clause,
+in `web/configurator/vendor/`).
+
 **Protokolle:** Jede Zeile trägt eine Startnummer und die Zeit seit dem Start (monoton), keine Uhrzeit.
 Sie gehen an journald (im Arbeitsspeicher, weil das System schreibgeschützt ist) und, wenn ein
 Stick steckt, zusätzlich in `photobox-log/start-<nummer>.log` auf dem Stick. Die Startnummer
@@ -345,6 +356,9 @@ photobox/
 │   └── app.py         Start, Auswahl real/sim
 ├── assets/            Abbildungen für Anleitungen, Standard-Hintergründe
 ├── system/            install.sh, Hilfsskript, sudoers, Kiosk, Startbild, ipp-usb-Quirk
+├── tools/             Hilfsprogramme (Karte vorbereiten, Konfigurator bauen, Dauertest, …)
+├── web/configurator/  Konfigurator für photobox.toml (GitHub Pages)
+├── .github/workflows/ Veröffentlichung des Konfigurators
 ├── tests/
 └── docs/
 ```

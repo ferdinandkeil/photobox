@@ -66,7 +66,10 @@ lässt sich am PC lesen.
   Photobox beendet sich sauber und der Desktop startet. Zurück: Neustart oder Symbol
   „Photobox starten“ auf dem Desktop
 - **Einstellungen:** `photobox.toml` auf dem Stick (die Box legt beim ersten Start eine
-  kommentierte Vorlage an), z. B. Stil und Countdown
+  kommentierte Vorlage an), z. B. Stil und Countdown. Am einfachsten im
+  [Konfigurator](https://ferdinandkeil.github.io/photobox/) erstellen oder eine vorhandene Datei dort laden
+  und ändern: er zeigt alle Einstellungen mit ihren erlaubten Werten, eine Vorschau von Collage
+  und Startbildschirm und lädt die fertige Datei herunter
 - **Hintergrund und Motiv für die Collage:** Jeder Stil bringt einen passenden Hintergrund und
   ein Motiv mit (Wert `"stil"`); das Motiv trägt einen Text, z. B. Namen und Datum. Eigene
   Bilder (JPG, PNG oder SVG) auf den Stick kopieren und mit dem Dateinamen eintragen:
