@@ -19,7 +19,8 @@ CONFIG_FILENAME = "photobox.toml"
 BACKUP_SUFFIX = ".fehlerhaft"
 
 # Styles of the user interface (ui/qml/styles); names without umlauts, easy to type anywhere
-STYLES = ("standard", "disco", "hochzeit", "geburtstag", "rocknroll", "weihnachten")
+STYLES = ("standard", "disco", "hochzeit", "geburtstag", "babyparty", "rocknroll",
+          "weihnachten")
 # Value of [collage] background / motif for the built-in artwork of the chosen style
 THEME_ARTWORK = "stil"
 

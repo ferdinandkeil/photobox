@@ -49,6 +49,16 @@ QtObject {
             head: "Baloo 2", body: "Baloo 2", headSize: 110
             , dark: { top: "#241b3d", bottom: "#150f26", fg: "#ffffff", soft: "#d6cfee", chip: "#3a2c63", chipFg: "#ffd1e1", bar: "#150f26", pill: "#7b5cff", pillFg: "#ffffff" }
         },
+        "babyparty": {
+            deco: "baby", bgTop: "#fbf8f2", bgBottom: "#edf3ec", fg: "#3e4a45", fgSoft: "#73807a",
+            accent: "#7fb59c", chip: "#e3f1ea", chipFg: "#3f7a63", radius: 34,
+            overlay: "#ddfbf8f2", overlayFg: "#3e4a45",
+            bar: "#fbf8f2", pill: "#5e9e85", pillFg: "#ffffff", red: "#c8553d", pillRadius: 38,
+            photoRadius: 18, photoBorder: "#a8d5bf",
+            readyTitle: "Ein Foto für das Baby", resultTitle: "Zuckersüß!",
+            head: "Rubik Doodle Shadow", body: "Nunito", headSize: 96
+            , dark: { top: "#22302b", bottom: "#141d1a", fg: "#f4efe4", soft: "#c4cfc8", chip: "#2f4139", chipFg: "#cfe9dc", bar: "#141d1a", pill: "#7fb59c", pillFg: "#ffffff" }
+        },
         "weihnachten": {
             deco: "christmas", bgTop: "#fbfaf6", bgBottom: "#eef2ec", fg: "#1f3d2b", fgSoft: "#4f6a59",
             accent: "#b3202a", chip: "#e7efe8", chipFg: "#1f6f43", radius: 30,
@@ -98,6 +108,7 @@ QtObject {
         FontLoader { source: "../fonts/Oswald-Regular.ttf" },
         FontLoader { source: "../fonts/Oswald-Bold.ttf" },
         FontLoader { source: "../fonts/MountainsofChristmas-Regular.ttf" },
-        FontLoader { source: "../fonts/MountainsofChristmas-Bold.ttf" }
+        FontLoader { source: "../fonts/MountainsofChristmas-Bold.ttf" },
+        FontLoader { source: "../fonts/RubikDoodleShadow-Regular.ttf" }
     ]
 }

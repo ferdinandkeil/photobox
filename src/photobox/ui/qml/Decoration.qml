@@ -62,6 +62,79 @@ Canvas {
         ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fill()
     }
 
+    // Baby things (style "babyparty"), drawn around (x, y) with size s
+    function footprint(ctx, x, y, s, ang, col) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = col
+        ctx.beginPath(); ctx.ellipse(-s * 0.32, -s * 0.5, s * 0.64, s * 1.0); ctx.fill()  // sole
+        var toes = [[-0.30, -0.66, 0.15], [-0.08, -0.74, 0.12], [0.1, -0.72, 0.11],
+                    [0.25, -0.64, 0.1], [0.36, -0.52, 0.09]]
+        for (var t = 0; t < toes.length; ++t) {
+            var r = toes[t][2] * s
+            ctx.beginPath(); ctx.arc(toes[t][0] * s, toes[t][1] * s, r, 0, 2 * Math.PI); ctx.fill()
+        }
+        ctx.restore()
+    }
+    function onesie(ctx, x, y, s, col) {
+        ctx.save(); ctx.translate(x, y); ctx.fillStyle = col
+        ctx.beginPath()
+        ctx.moveTo(-0.25 * s, 0); ctx.lineTo(-0.55 * s, 0.12 * s); ctx.lineTo(-0.48 * s, 0.38 * s)
+        ctx.lineTo(-0.3 * s, 0.32 * s); ctx.lineTo(-0.3 * s, 0.8 * s)
+        ctx.quadraticCurveTo(-0.15 * s, 1.0 * s, -0.08 * s, 1.02 * s); ctx.lineTo(0.08 * s, 1.02 * s)
+        ctx.quadraticCurveTo(0.15 * s, 1.0 * s, 0.3 * s, 0.8 * s); ctx.lineTo(0.3 * s, 0.32 * s)
+        ctx.lineTo(0.48 * s, 0.38 * s); ctx.lineTo(0.55 * s, 0.12 * s); ctx.lineTo(0.25 * s, 0)
+        ctx.quadraticCurveTo(0, 0.14 * s, -0.25 * s, 0); ctx.closePath(); ctx.fill()
+        ctx.fillStyle = "rgba(255,255,255,0.7)"  // little heart on the chest
+        ctx.beginPath(); ctx.arc(-0.05 * s, 0.42 * s, 0.06 * s, 0, 2 * Math.PI)
+        ctx.arc(0.05 * s, 0.42 * s, 0.06 * s, 0, 2 * Math.PI); ctx.fill()
+        ctx.beginPath(); ctx.moveTo(-0.105 * s, 0.44 * s); ctx.lineTo(0, 0.56 * s); ctx.lineTo(0.105 * s, 0.44 * s); ctx.fill()
+        ctx.restore()
+    }
+    function sock(ctx, x, y, s, col) {
+        ctx.save(); ctx.translate(x, y); ctx.fillStyle = col
+        ctx.beginPath(); ctx.moveTo(-0.14 * s, 0); ctx.lineTo(0.14 * s, 0); ctx.lineTo(0.14 * s, 0.5 * s)
+        ctx.quadraticCurveTo(0.14 * s, 0.62 * s, 0.3 * s, 0.64 * s)
+        ctx.quadraticCurveTo(0.42 * s, 0.68 * s, 0.38 * s, 0.8 * s)
+        ctx.quadraticCurveTo(0.32 * s, 0.9 * s, 0.1 * s, 0.86 * s)
+        ctx.quadraticCurveTo(-0.14 * s, 0.8 * s, -0.14 * s, 0.6 * s); ctx.closePath(); ctx.fill()
+        ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillRect(-0.14 * s, 0.06 * s, 0.28 * s, 0.07 * s)
+        ctx.restore()
+    }
+    function bottle(ctx, x, y, s) {
+        ctx.save(); ctx.translate(x, y)
+        ctx.fillStyle = "#e9b9a4"; ctx.beginPath(); ctx.ellipse(-0.07 * s, 0, 0.14 * s, 0.2 * s); ctx.fill()  // teat
+        ctx.fillStyle = "#f3d98b"; ctx.fillRect(-0.15 * s, 0.14 * s, 0.3 * s, 0.1 * s)  // ring
+        ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.strokeStyle = "#9fc9b5"; ctx.lineWidth = Math.max(2, s * 0.03)
+        ctx.beginPath(); ctx.moveTo(-0.13 * s, 0.24 * s); ctx.lineTo(0.13 * s, 0.24 * s)
+        ctx.lineTo(0.13 * s, 0.84 * s); ctx.quadraticCurveTo(0.13 * s, 0.9 * s, 0.07 * s, 0.9 * s)
+        ctx.lineTo(-0.07 * s, 0.9 * s); ctx.quadraticCurveTo(-0.13 * s, 0.9 * s, -0.13 * s, 0.84 * s)
+        ctx.closePath(); ctx.fill(); ctx.stroke()
+        ctx.fillStyle = "#fdf3d9"; ctx.fillRect(-0.11 * s, 0.56 * s, 0.22 * s, 0.32 * s)  // milk
+        ctx.restore()
+    }
+    function pacifier(ctx, x, y, s) {
+        ctx.save(); ctx.translate(x, y)
+        ctx.strokeStyle = "#f3d98b"; ctx.lineWidth = s * 0.07
+        ctx.beginPath(); ctx.arc(0, 0.14 * s, 0.14 * s, 0, 2 * Math.PI); ctx.stroke()  // ring
+        ctx.fillStyle = "#7fb59c"
+        ctx.beginPath(); ctx.ellipse(-0.34 * s, 0.28 * s, 0.68 * s, 0.3 * s); ctx.fill()  // shield
+        ctx.fillStyle = "#e9b9a4"
+        ctx.beginPath(); ctx.ellipse(-0.1 * s, 0.52 * s, 0.2 * s, 0.3 * s); ctx.fill()  // teat
+        ctx.restore()
+    }
+    function rattle(ctx, x, y, s) {
+        ctx.save(); ctx.translate(x, y)
+        ctx.strokeStyle = "#e8d5b5"; ctx.lineWidth = s * 0.1; ctx.lineCap = "round"
+        ctx.beginPath(); ctx.moveTo(0, 0.4 * s); ctx.lineTo(0, 0.85 * s); ctx.stroke()  // handle
+        ctx.beginPath(); ctx.arc(0, 0.95 * s, 0.1 * s, 0, 2 * Math.PI); ctx.fillStyle = "#e8d5b5"; ctx.fill()
+        ctx.beginPath(); ctx.arc(0, 0.2 * s, 0.24 * s, 0, 2 * Math.PI); ctx.fillStyle = "#f3d98b"; ctx.fill()
+        ctx.fillStyle = "#ffffff"
+        for (var k = 0; k < 3; ++k) {
+            ctx.beginPath(); ctx.arc(-0.1 * s + k * 0.1 * s, 0.2 * s + (k % 2 ? -0.08 : 0.06) * s,
+                                     0.035 * s, 0, 2 * Math.PI); ctx.fill()
+        }
+        ctx.restore()
+    }
+
     onPaint: {
         var ctx = getContext("2d"), W = width, H = height
         ctx.reset(); seed = 7
@@ -157,6 +230,33 @@ Canvas {
                 ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fill()
             }
             star5(ctx, 90, H * 0.55, 26, "#d4a537"); star5(ctx, W - 90, H * 0.6, 22, "#d4a537")
+        } else if (kind === "baby") {
+            // clothesline along the top with baby things, footprints walking up the sides
+            var sag = 70, y0 = 50
+            function lineY(x) { var p = x / W; return y0 + sag * 4 * p * (1 - p) }
+            ctx.beginPath(); ctx.moveTo(0, y0)
+            ctx.quadraticCurveTo(W / 2, y0 + 2 * sag, W, y0)
+            ctx.strokeStyle = dark ? "#8fa39a" : "#b9a88c"; ctx.lineWidth = 3; ctx.stroke()
+            // the middle stays free for the title
+            var things = [[0.07, "onesie", "#a8d5bf"], [0.17, "sock", "#f3d98b"], [0.26, "pacifier"],
+                          [0.35, "bottle"], [0.65, "rattle"], [0.74, "sock", "#e8d5b5"],
+                          [0.86, "onesie", "#f3d98b"]]
+            for (var th = 0; th < things.length; ++th) {
+                var tx = things[th][0] * W, ty = lineY(tx)
+                if (things[th][1] === "onesie") onesie(ctx, tx, ty, 120, things[th][2])
+                else if (things[th][1] === "sock") sock(ctx, tx, ty, 90, things[th][2])
+                else if (things[th][1] === "pacifier") pacifier(ctx, tx, ty + 6, 80)
+                else if (things[th][1] === "bottle") bottle(ctx, tx, ty + 6, 120)
+                else rattle(ctx, tx, ty + 4, 110)
+                ctx.fillStyle = dark ? "#c4cfc8" : "#c9a77c"  // clothespin
+                ctx.fillRect(tx - 5, ty - 12, 10, 22)
+            }
+            var foot = dark ? "rgba(168,213,191,0.45)" : "rgba(127,181,156,0.45)"
+            for (var st = 0; st < 4; ++st) {  // below the title, beside the text
+                var fy2 = H - 170 - st * 85, left = st % 2
+                footprint(ctx, 80 + st * 26 + (left ? 0 : 46), fy2, 30, 0.25, foot)
+                footprint(ctx, W - 80 - st * 26 - (left ? 0 : 46), fy2, 30, -0.25, foot)
+            }
         } else if (kind === "rock") {
             // checkerboard bands
             var sq = 40

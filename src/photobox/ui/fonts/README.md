@@ -17,3 +17,4 @@ erzeugt (`fontTools.varLib.instancer`): Nunito, Baloo 2 und Oswald jeweils 400 (
 | Baloo 2 | Geburtstag |
 | Lobster, Oswald | Rock’n’Roll |
 | Mountains of Christmas | Weihnachten (Überschriften) |
+| Rubik Doodle Shadow | Babyparty (Überschriften) |

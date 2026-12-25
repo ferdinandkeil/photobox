@@ -13,7 +13,7 @@ Window {
     readonly property string uiFont: "Nunito"
     readonly property var styleLabels: ({
         "standard": "Standard", "disco": "Disco", "hochzeit": "Hochzeit",
-        "geburtstag": "Geburtstag", "rocknroll": "Rock'n'Roll", "weihnachten": "Weihnachten"
+        "geburtstag": "Geburtstag", "babyparty": "Babyparty", "rocknroll": "Rock'n'Roll", "weihnachten": "Weihnachten"
     })
 
     FontLoader { source: "../fonts/Nunito-Regular.ttf" }

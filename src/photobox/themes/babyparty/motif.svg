@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="841" height="529" viewBox="0 0 841 529">
+  <!-- Photobox, style "babyparty": clothesline with baby things, footprints; the text goes into #text -->
+  <defs>
+    <g id="foot">
+      <ellipse cx="0" cy="3" rx="3.6" ry="5.6"/>
+      <circle cx="-2.6" cy="-4.4" r="1.4"/>
+      <circle cx="-0.6" cy="-5.2" r="1.15"/>
+      <circle cx="1.2" cy="-5" r="1.05"/>
+      <circle cx="2.7" cy="-4.2" r="0.95"/>
+      <circle cx="3.7" cy="-3" r="0.85"/>
+    </g>
+    <!-- onesie, hanging from (0, 0), 60 wide -->
+    <g id="onesie">
+      <path d="M-15 0 L-33 7 L-29 23 L-18 19 L-18 48 Q-9 60 -5 61 L5 61 Q9 60 18 48 L18 19 L29 23 L33 7 L15 0 Q0 8 -15 0 Z"/>
+      <path d="M-6 25 a3.6 3.6 0 0 1 6 -2 a3.6 3.6 0 0 1 6 2 L0 33 Z" fill="#ffffff" fill-opacity="0.7"/>
+    </g>
+    <g id="sock">
+      <path d="M-7 0 H7 V25 Q7 31 15 32 Q21 34 19 40 Q16 45 5 43 Q-7 40 -7 30 Z"/>
+      <rect x="-7" y="3" width="14" height="3.5" fill="#ffffff" fill-opacity="0.6"/>
+    </g>
+    <g id="pacifier">
+      <circle cx="0" cy="7" r="7" fill="none" stroke="#f3d98b" stroke-width="3.5"/>
+      <ellipse cx="0" cy="17" rx="17" ry="7.5" fill="#7fb59c"/>
+      <ellipse cx="0" cy="27" rx="5" ry="7.5" fill="#e9b9a4"/>
+    </g>
+    <g id="bottle">
+      <ellipse cx="0" cy="2" rx="4" ry="5.5" fill="#e9b9a4"/>
+      <rect x="-8" y="7" width="16" height="5" fill="#f3d98b"/>
+      <path d="M-7 12 H7 V44 Q7 48 3.5 48 H-3.5 Q-7 48 -7 44 Z" fill="#ffffff" stroke="#9fc9b5" stroke-width="2"/>
+      <rect x="-6" y="29" width="12" height="18" fill="#fdf3d9"/>
+    </g>
+    <g id="rattle">
+      <line x1="0" y1="20" x2="0" y2="46" stroke="#e8d5b5" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="0" cy="51" r="5.5" fill="#e8d5b5"/>
+      <circle cx="0" cy="11" r="13" fill="#f3d98b"/>
+      <circle cx="-5" cy="13" r="2" fill="#ffffff"/><circle cx="0" cy="7" r="2" fill="#ffffff"/><circle cx="5" cy="13" r="2" fill="#ffffff"/>
+    </g>
+    <rect id="pin" x="-3" y="-7" width="6" height="13" fill="#c9a77c"/>
+  </defs>
+  <rect width="841" height="529" rx="26" fill="#fbf8f2"/>
+  <rect x="4" y="4" width="833" height="521" rx="24" fill="none" stroke="#a8d5bf" stroke-width="8"/>
+  <!-- clothesline: y = 34 + 32 * 4 * p * (1 - p) -->
+  <path d="M10 34 Q420.5 98 831 34" fill="none" stroke="#b9a88c" stroke-width="2.5"/>
+  <use xlink:href="#onesie" transform="translate(80 44) scale(1.6)" fill="#a8d5bf"/>
+  <use xlink:href="#sock" transform="translate(160 55) scale(1.6)" fill="#f3d98b"/>
+  <use xlink:href="#pacifier" transform="translate(240 62) scale(1.6)"/>
+  <use xlink:href="#bottle" transform="translate(320 64) scale(1.6)"/>
+  <use xlink:href="#rattle" transform="translate(521 64) scale(1.6)"/>
+  <use xlink:href="#sock" transform="translate(601 62) scale(1.6)" fill="#e8d5b5"/>
+  <use xlink:href="#onesie" transform="translate(681 55) scale(1.45)" fill="#f3d98b"/>
+  <use xlink:href="#sock" transform="translate(761 44) scale(1.6)" fill="#a8d5bf"/>
+  <g>
+    <use xlink:href="#pin" transform="translate(80 44)"/><use xlink:href="#pin" transform="translate(160 55)"/>
+    <use xlink:href="#pin" transform="translate(240 62)"/><use xlink:href="#pin" transform="translate(320 64)"/>
+    <use xlink:href="#pin" transform="translate(521 64)"/><use xlink:href="#pin" transform="translate(601 62)"/>
+    <use xlink:href="#pin" transform="translate(681 55)"/><use xlink:href="#pin" transform="translate(761 44)"/>
+  </g>
+  <!-- footprints walking in from the bottom corners -->
+  <g fill="#7fb59c" fill-opacity="0.5">
+    <use xlink:href="#foot" transform="translate(46 470) rotate(20) scale(2.6)"/>
+    <use xlink:href="#foot" transform="translate(86 430) rotate(20) scale(-2.6 2.6)"/>
+    <use xlink:href="#foot" transform="translate(110 380) rotate(20) scale(2.6)"/>
+    <use xlink:href="#foot" transform="translate(795 470) rotate(-20) scale(-2.6 2.6)"/>
+    <use xlink:href="#foot" transform="translate(755 430) rotate(-20) scale(2.6)"/>
+    <use xlink:href="#foot" transform="translate(731 380) rotate(-20) scale(-2.6 2.6)"/>
+  </g>
+  <rect id="text" x="150" y="180" width="541" height="250" fill="none"
+        data-font="RubikDoodleShadow-Regular.ttf" data-color="#3e4a45" data-text="Hallo, Baby!"/>
+</svg>
