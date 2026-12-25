@@ -130,18 +130,19 @@ function pythonFloat(x) {
   return text.includes(".") ? text : `${text}.0`;
 }
 
-/** The description of a value with its allowed values, as written into the file. */
+/** The description of a value with its file note and allowed values, as written into the file. */
 function fileComment(rule) {
-  if (rule.choices) return `${rule.description}: ` + rule.choices.map((c) => formatValue(c)).join(", ");
-  if (rule.type === "bool") return `${rule.description}: true oder false`;
-  return rule.description;
+  const text = rule.description + (rule.file_note || "");
+  if (rule.choices) return `${text}: ` + rule.choices.map((c) => formatValue(c)).join(", ");
+  if (rule.type === "bool") return `${text}: true oder false`;
+  return text;
 }
 
 /** The complete file, the same as the box writes it as template. */
 export function render(values, schema) {
   const lines = [schema.header];
   for (const section of schema.sections) {
-    lines.push(`# ${section.description}`.trimEnd());
+    lines.push(`# ${section.description}${section.file_note || ""}`.trimEnd());
     lines.push(`[${section.name}]`);
     for (const rule of section.values) {
       const comment = fileComment(rule);
